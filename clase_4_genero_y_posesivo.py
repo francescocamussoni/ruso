@@ -5,6 +5,7 @@ import os
 import time
 import pygame
 from gtts import gTTS
+from palabras import palabras as _palabras
 
 pygame.mixer.init()
 
@@ -18,48 +19,10 @@ if not os.path.exists(AUDIO_FOLDER):
 # BASE DE PALABRAS + TRADUCCIÓN
 # =========================
 
-words = {
-    # masculinas
-    "дом": "casa",
-    "кот": "gato",
-    "сок": "jugo",
-    "суп": "sopa",
-    "стакан": "vaso",
-    "мост": "puente",
-    "банан": "banana",
-    "город": "ciudad",
-    "паспорт": "pasaporte",
-    "брат": "hermano",
-    "сыр": "queso",
-    "друг": "amigo",
-    "стол": "mesa",
-    "карандаш": "lapiz",
-    "шкаф": "armario",
+# Pronombres excluidos: no tiene sentido "он мой он" / "она моя она"
+_EXCLUIR = {"он", "она"}
 
-    # femeninas
-    "мама": "mamá",
-    "Анна": "Anna",
-    "комната": "habitación",
-    "сумка": "bolsa",
-    "вода": "agua",
-    "дорога": "camino",
-    "нога": "pierna",
-    "лампа": "lámpara",
-    "школа": "escuela",
-
-    # neutras
-    "окно": "ventana",
-    "молоко": "leche",
-    "море": "mar",
-    "поле": "campo",
-    "пиво": "cerveza",
-    "яблоко": "manzana",
-    "слово": "palabra",
-    "место": "lugar",
-    "время": "tiempo",
-    "дело": "asunto",
-    "задание": "tarea"
-}
+words = {w: v[0] for w, v in _palabras.items() if w not in _EXCLUIR}
 
 # =========================
 # LOAD / SAVE

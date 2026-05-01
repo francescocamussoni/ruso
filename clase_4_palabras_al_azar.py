@@ -5,6 +5,7 @@ import json
 import pygame
 from gtts import gTTS
 import difflib
+from palabras import palabras as base_words
 
 pygame.mixer.init()
 
@@ -14,70 +15,6 @@ AUDIO_FOLDER = "audio_cache"
 if not os.path.exists(AUDIO_FOLDER):
     os.makedirs(AUDIO_FOLDER)
 
-# =========================
-# DATA BASE
-# =========================
-
-base_words = {
-    "дом": ["casa"],
-    "Антон": ["anton"],
-    "мама": ["mama"],
-    "Иван": ["ivan"],
-    "папа": ["papa"],
-    "Анна": ["anna"],
-    "банан": ["banana"],
-    "комната": ["habitacion"],
-    "кот": ["gato"],
-    "сок": ["jugo"],
-    "суп": ["sopa"],
-    "сумка": ["bolsa"],
-    "стакан": ["vaso"],
-    "сын": ["hijo"],
-    "мост": ["puente"],
-    "буква": ["letra"],
-    "звук": ["sonido"],
-    "зонт": ["paraguas"],
-    "парк": ["parque"],
-    "рыба": ["pez"],
-    "голова": ["cabeza"],
-    "вода": ["agua"],
-    "вопрос": ["pregunta"],
-    "город": ["ciudad"],
-    "доска": ["pizarron"],
-    "дорога": ["camino"],
-    "масло": ["manteca"],
-    "молоко": ["leche"],
-    "нога": ["pierna"],
-    "окно": ["ventana"],
-    "открытка": ["postal"],
-    "он": ["el"],
-    "она": ["ella"],
-    "паспорт": ["pasaporte"],
-    "подруга": ["novia"],
-    "слово": ["palabra"],
-    "собака": ["perro"],
-    "брат": ["hermano"],
-    "сыр": ["queso"],
-    "друг": ["amigo"],
-    "рука": ["mano"],
-    "торт": ["torta", "pastel"],
-    "карта": ["mapa"],
-    "урок": ["leccion"],
-    "марка": ["marca"],
-    "страна": ["pais"],
-    "Ира": ["ira"],
-    "глаз": ["ojo"],
-    "стол": ["mesa"],
-    "лампа": ["lampara"],
-    "стул": ["silla"],
-    "полка": ["estante"],
-    "карандаш": ["lapiz"],
-    "рубашка": ["camisa"],
-    "шапка": ["gorro"],
-    "шарф": ["bufanda"],
-    "шкаф": ["armario"],
-    "школа": ["escuela"],
-}
 
 # =========================
 # LOAD / SAVE
