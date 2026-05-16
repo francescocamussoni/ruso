@@ -150,3 +150,4 @@ while True:
 
     print(f"Nivel palabra: {scores[word]}")
     print("----------------------")
+    save_progress(scores)
