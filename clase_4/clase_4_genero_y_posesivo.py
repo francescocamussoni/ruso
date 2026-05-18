@@ -5,12 +5,16 @@ import os
 import time
 import pygame
 from gtts import gTTS
+import sys as _sys, os as _os
+_sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
 from palabras import palabras as _palabras
 
 pygame.mixer.init()
+_DIR = os.path.dirname(os.path.abspath(__file__))
 
-SAVE_FILE = "gender_progress.json"
-AUDIO_FOLDER = "audio_cache_sentences"
+
+SAVE_FILE = os.path.join(_DIR, "gender_progress.json")
+AUDIO_FOLDER = os.path.join(_os.path.dirname(_DIR), "audio_cache_sentences")
 
 if not os.path.exists(AUDIO_FOLDER):
     os.makedirs(AUDIO_FOLDER)

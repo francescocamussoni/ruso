@@ -6,8 +6,10 @@ import pygame
 from gtts import gTTS
 
 pygame.mixer.init()
+_DIR = os.path.dirname(os.path.abspath(__file__))
 
-AUDIO_FOLDER = "audio_cache"
+
+AUDIO_FOLDER = os.path.join(_os.path.dirname(_DIR), "audio_cache")
 if not os.path.exists(AUDIO_FOLDER):
     os.makedirs(AUDIO_FOLDER)
 

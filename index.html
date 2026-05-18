@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Рус — Clases Interactivas</title>
+<style>
+:root {
+  --bg:#0d1117; --surface:#161b22; --surface2:#21262d;
+  --border:#30363d; --accent:#e8b86d; --accent-dim:rgba(232,184,109,.12);
+  --success:#3fb950; --success-dim:rgba(63,185,80,.12);
+  --error:#f85149; --error-dim:rgba(248,81,73,.12);
+  --text:#e6edf3; --muted:#8b949e; --r:10px; --trans:.18s ease;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+  background:var(--bg);color:var(--text);display:flex;flex-direction:column;min-height:100vh}
+
+#header{display:flex;align-items:center;gap:12px;padding:14px 20px;
+  background:var(--surface);border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:200;min-height:58px}
+#header h1{font-size:1.1rem;font-weight:600;flex:1}
+.subtitle{font-size:.8rem;color:var(--muted)}
+
+.screen{display:none;flex:1}
+.screen.active{display:flex;flex-direction:column}
+
+/* ─── HOME ─── */
+#home-screen{padding:24px 20px;gap:0}
+.home-hero{text-align:center;padding:32px 0 28px}
+.home-hero .flag{font-size:2.5rem}
+.home-hero h2{font-size:1.8rem;font-weight:700;margin-top:8px}
+.home-hero p{color:var(--muted);margin-top:6px;font-size:.95rem}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;padding:0 0 40px}
+.game-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:20px;cursor:pointer;transition:all var(--trans);position:relative;overflow:hidden}
+.game-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.35);border-color:var(--card-color,var(--accent))}
+.card-icon{font-size:2rem;margin-bottom:10px}
+.card-clase{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.card-name{font-size:1rem;font-weight:600;margin-bottom:4px}
+.card-desc{font-size:.8rem;color:var(--muted);line-height:1.4}
+.card-progress{margin-top:12px;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.card-progress-bar{height:100%;background:var(--card-color,var(--accent));border-radius:2px;transition:width .5s ease}
+
+/* ─── GAME SCREEN ─── */
+#game-screen{padding:0}
+#game-topbar{display:none;align-items:center;gap:12px;padding:10px 20px;
+  background:var(--surface);border-bottom:1px solid var(--border)}
+#game-topbar button{background:var(--surface2);border:1px solid var(--accent);color:var(--accent);
+  padding:6px 14px;border-radius:8px;cursor:pointer;font-size:.85rem;font-weight:600;transition:all var(--trans)}
+#game-topbar button:hover{background:var(--accent);color:#000}
+#game-title{font-size:.95rem;font-weight:600;flex:1}
+#game-body{flex:1;overflow-y:auto;padding:24px 20px;max-width:680px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+
+/* ─── MODE SELECTOR ─── */
+.mode-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:8px}
+.mode-btn{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:16px;cursor:pointer;text-align:center;transition:all var(--trans);color:var(--text);font-size:.9rem}
+.mode-btn:hover{border-color:var(--accent);background:var(--accent-dim)}
+
+/* ─── QUESTION CARD ─── */
+.q-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:24px;position:relative}
+.q-label{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.q-word{font-size:2rem;font-weight:700;letter-spacing:.04em;margin-bottom:4px}
+.q-trans{font-size:.95rem;color:var(--muted);margin-bottom:12px}
+.q-instruction{font-size:.85rem;color:var(--muted);padding:8px 12px;background:var(--surface2);border-radius:6px;margin-bottom:12px}
+.q-audio-btn{display:flex;align-items:center;gap:6px;background:none;border:1px solid var(--border);
+  color:var(--accent);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:.85rem;transition:all var(--trans);margin-bottom:0}
+.q-audio-btn:hover{background:var(--accent-dim)}
+
+/* ─── ANSWER INPUT ─── */
+.ans-row{display:flex;gap:8px;align-items:flex-end}
+.ans-input{flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);
+  padding:12px 14px;border-radius:8px;font-size:1rem;outline:none;transition:border-color var(--trans)}
+.ans-input:focus{border-color:var(--accent)}
+.ans-input.correct-border{border-color:var(--success)}
+.ans-input.error-border{border-color:var(--error)}
+.btn-primary{background:var(--accent);color:#000;border:none;padding:12px 20px;border-radius:8px;
+  cursor:pointer;font-size:.95rem;font-weight:700;transition:all var(--trans);white-space:nowrap}
+.btn-primary:hover{opacity:.88}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed}
+.btn-secondary{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:10px 18px;
+  border-radius:8px;cursor:pointer;font-size:.9rem;transition:all var(--trans)}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ─── RESULT BANNER ─── */
+.result-banner{padding:14px 16px;border-radius:8px;font-size:.92rem;line-height:1.5}
+.result-banner.ok{background:var(--success-dim);border:1px solid var(--success);color:var(--success)}
+.result-banner.err{background:var(--error-dim);border:1px solid var(--error);color:var(--error)}
+.result-banner strong{font-size:1rem}
+
+/* ─── HINTS ─── */
+.hints-row{display:flex;flex-wrap:wrap;gap:8px}
+.hint-chip{background:var(--surface2);border:1px solid var(--border);color:var(--text);
+  padding:6px 12px;border-radius:20px;cursor:pointer;font-size:.85rem;transition:all var(--trans)}
+.hint-chip:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ─── NEXT BTN ─── */
+#next-btn{display:none;align-self:flex-start}
+
+/* ─── SCORE BADGE ─── */
+.score-badge{font-size:.75rem;color:var(--muted);position:absolute;top:16px;right:16px;
+  background:var(--surface2);padding:2px 8px;border-radius:10px}
+.score-badge.pos{color:var(--success)}
+.score-badge.neg{color:var(--error)}
+
+/* ─── VOCABULARIO SIDEBAR ─── */
+.vocab-layout{display:flex;gap:16px;align-items:flex-start}
+.vocab-main{flex:1;display:flex;flex-direction:column;gap:16px}
+.vocab-sidebar{width:220px;flex-shrink:0;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:12px;max-height:70vh;overflow-y:auto}
+.vws-title{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.vwr{display:flex;justify-content:space-between;align-items:center;padding:4px 0;
+  border-bottom:1px solid var(--border);font-size:.8rem;gap:6px}
+.vwr-word{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vwr-score{font-size:.75rem;min-width:24px;text-align:right}
+.vwr-score.pos{color:var(--success)}
+.vwr-score.neg{color:var(--error)}
+
+/* ─── DIALOGUE ─── */
+.dialogue-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:12px}
+.dialogue-meta{font-size:.8rem;color:var(--muted);padding:8px 12px;background:var(--surface2);border-radius:6px}
+.dialogue-step{display:flex;flex-direction:column;gap:4px}
+.step-speaker{font-size:.75rem;color:var(--muted)}
+.step-text{font-size:1rem;padding:8px 12px;background:var(--surface2);border-radius:6px;line-height:1.5}
+.step-result.ok{color:var(--success);font-size:.85rem;margin-top:2px}
+.step-result.err{color:var(--error);font-size:.85rem;margin-top:2px}
+
+/* ─── KEYBOARD ─── */
+#kbd-toggle{background:none;border:1px solid var(--border);color:var(--muted);
+  padding:5px 10px;border-radius:6px;cursor:pointer;font-size:.78rem;transition:all var(--trans)}
+#kbd-toggle:hover{border-color:var(--accent);color:var(--accent)}
+#kbd-panel{display:none;background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;padding:8px;flex-wrap:wrap;gap:4px}
+#kbd-panel.open{display:flex}
+.kbd-key{background:var(--surface);border:1px solid var(--border);color:var(--text);
+  width:36px;height:36px;border-radius:6px;cursor:pointer;font-size:.9rem;
+  display:flex;align-items:center;justify-content:center;transition:all var(--trans)}
+.kbd-key:hover{background:var(--accent);color:#000;border-color:var(--accent)}
+
+/* ─── PRESENTACION PROGRESS BAR ─── */
+.dial-prog{height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:4px}
+.dial-prog-bar{height:100%;background:var(--accent);border-radius:2px;transition:width .3s ease}
+
+/* ─── LOADING ─── */
+.loading{text-align:center;color:var(--muted);padding:32px;font-size:.95rem}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>🇷🇺 Рус — Clases Interactivas</h1>
+</div>
+
+<!-- HOME -->
+<div id="home-screen" class="screen active">
+  <div class="home-hero">
+    <div class="flag">🇷🇺</div>
+    <h2>Aprender Ruso</h2>
+    <p>Clases interactivas con progreso persistente</p>
+  </div>
+  <div class="cards-grid" id="cards-grid"></div>
+</div>
+
+<!-- GAME -->
+<div id="game-screen" class="screen">
+  <div id="game-topbar">
+    <button onclick="goHome()">🏠 Inicio</button>
+    <span id="game-title"></span>
+  </div>
+  <div id="game-body"></div>
+</div>
+
+<script>
+'use strict';
+
+// ── Navigation ──────────────────────────────────────────────────────────────
+
+const GAMES = [
+  {id:'letras',       name:'Letras',          icon:'🔤', clase:'Clase 1', desc:'Aprendé los nombres de cada letra del alfabeto cirílico', color:'#79c0ff'},
+  {id:'consonantes',  name:'Consonantes',     icon:'🔉', clase:'Clase 3', desc:'Ensordecimiento de consonantes al final de palabra', color:'#d2a8ff'},
+  {id:'vocabulario',  name:'Vocabulario',     icon:'📖', clase:'Clase 4', desc:'Traduce palabras entre ruso y español', color:'#ffa657'},
+  {id:'genero',       name:'Género',          icon:'⚧',  clase:'Clase 4b',desc:'Pronombres y posesivos según el género gramatical', color:'#ff7b72'},
+  {id:'fonetica',     name:'Fonética',        icon:'🎵', clase:'Clase 5', desc:'Pronunciación real vs. escritura', color:'#3fb950'},
+  {id:'donde',        name:'¿Dónde está?',    icon:'📍', clase:'Clase 8', desc:'Respondé «Вот он/она/оно» con género correcto', color:'#f78166'},
+  {id:'presentacion', name:'Presentación',    icon:'👋', clase:'Clase 9', desc:'Huecos y diálogos para presentarse', color:'#e8b86d'},
+  {id:'negacion',     name:'Negación',        icon:'🚫', clase:'Clase 9b',desc:'«Нет, это не … это …» — oraciones negativas', color:'#58a6ff'},
+];
+
+let activeGame = null;
+
+function goHome() {
+  document.getElementById('game-screen').classList.remove('active');
+  document.getElementById('home-screen').classList.add('active');
+  document.getElementById('game-topbar').style.display = 'none';
+  activeGame = null;
+  loadHome();
+}
+
+function openGame(id) {
+  activeGame = id;
+  document.getElementById('home-screen').classList.remove('active');
+  document.getElementById('game-screen').classList.add('active');
+  const g = GAMES.find(x => x.id === id);
+  document.getElementById('game-title').textContent = `${g.icon} ${g.name}`;
+  document.getElementById('game-topbar').style.display = 'flex';
+  const body = document.getElementById('game-body');
+  body.innerHTML = '';
+  GAME_RUNNERS[id](body);
+}
+
+// ── Home ────────────────────────────────────────────────────────────────────
+
+async function loadHome() {
+  const grid = document.getElementById('cards-grid');
+  grid.innerHTML = '<div class="loading">Cargando progreso…</div>';
+  let summary = {};
+  try { summary = await api('/api/progress/summary'); } catch(e) {}
+  grid.innerHTML = '';
+  for (const g of GAMES) {
+    const pct = summary[g.id] || 0;
+    const card = document.createElement('div');
+    card.className = 'game-card';
+    card.style.setProperty('--card-color', g.color);
+    card.innerHTML = `
+      <div class="card-icon">${g.icon}</div>
+      <div class="card-clase">${g.clase}</div>
+      <div class="card-name">${g.name}</div>
+      <div class="card-desc">${g.desc}</div>
+      <div class="card-progress"><div class="card-progress-bar" style="width:${pct}%"></div></div>`;
+    card.onclick = () => openGame(g.id);
+    grid.appendChild(card);
+  }
+}
+
+// ── API helpers ──────────────────────────────────────────────────────────────
+
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  if (!r.ok) throw new Error(`${r.status} ${url}`);
+  return r.json();
+}
+
+async function apiGet(url) { return api(url); }
+async function apiPost(url, body) {
+  return api(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+}
+
+// ── Audio ───────────────────────────────────────────────────────────────────
+
+const audioCache = {};
+async function playText(text, cacheType='default') {
+  const key = `${cacheType}:${text}`;
+  if (!audioCache[key]) {
+    const d = await apiGet(`/api/tts?text=${encodeURIComponent(text)}&cache=${cacheType}`);
+    audioCache[key] = d.url;
+  }
+  new Audio(audioCache[key]).play().catch(()=>{});
+}
+
+// ── Keyboard ────────────────────────────────────────────────────────────────
+
+const CYRILLIC = 'й ц у к е н г ш щ з х ъ ф ы в а п р о л д ж э я ч с м и т ь б ю ё'.split(' ');
+
+function buildKeyboard(inputEl, container) {
+  const toggle = document.createElement('button');
+  toggle.id = 'kbd-toggle';
+  toggle.textContent = '⌨ Teclado cirílico';
+  container.appendChild(toggle);
+
+  const panel = document.createElement('div');
+  panel.id = 'kbd-panel';
+  for (const ch of CYRILLIC) {
+    const k = document.createElement('button');
+    k.className = 'kbd-key';
+    k.textContent = ch;
+    k.type = 'button';
+    k.onclick = () => {
+      const s = inputEl.selectionStart, e = inputEl.selectionEnd;
+      inputEl.value = inputEl.value.slice(0,s) + ch + inputEl.value.slice(e);
+      inputEl.selectionStart = inputEl.selectionEnd = s + ch.length;
+      inputEl.focus();
+    };
+    panel.appendChild(k);
+  }
+  container.appendChild(panel);
+  toggle.onclick = () => panel.classList.toggle('open');
+}
+
+// ── Generic question UI builder ──────────────────────────────────────────────
+
+function makeCard(inner) {
+  const d = document.createElement('div');
+  d.className = 'q-card';
+  d.innerHTML = inner;
+  return d;
+}
+
+function makeInput(placeholder='Tu respuesta…') {
+  const inp = document.createElement('input');
+  inp.className = 'ans-input';
+  inp.type = 'text';
+  inp.placeholder = placeholder;
+  inp.autocomplete = 'off';
+  inp.autocorrect = 'off';
+  inp.autocapitalize = 'none';
+  inp.spellcheck = false;
+  return inp;
+}
+
+function makeResultBanner(correct, msg) {
+  const d = document.createElement('div');
+  d.className = 'result-banner ' + (correct ? 'ok' : 'err');
+  d.innerHTML = msg;
+  return d;
+}
+
+function makeNextBtn(onClick) {
+  const b = document.createElement('button');
+  b.id = 'next-btn';
+  b.className = 'btn-primary';
+  b.textContent = 'Siguiente →';
+  b.style.display = 'block';
+  b.onclick = onClick;
+  return b;
+}
+
+function scoreClass(s) { return s > 0 ? 'pos' : s < 0 ? 'neg' : ''; }
+
+// ── Sidebar helpers ──────────────────────────────────────────────────────────
+
+function sidebarLayout(body) {
+  const layout = document.createElement('div');
+  layout.className = 'vocab-layout';
+  const main = document.createElement('div');
+  main.className = 'vocab-main';
+  const sb = document.createElement('div');
+  sb.className = 'vocab-sidebar';
+  sb.innerHTML = '<div class="vws-title">Progreso</div><div class="loading" style="font-size:.8rem;padding:8px 0">Cargando…</div>';
+  layout.append(main, sb);
+  body.appendChild(layout);
+  return {main, sb};
+}
+
+async function updateSidebar(sb, game, labelFn) {
+  try {
+    const data = await apiGet(`/api/game/${game}/progress`);
+    const rows = Object.entries(data)
+      .map(([k, s]) => ({label: labelFn ? labelFn(k) : k, score: s}))
+      .sort((a, b) => a.score - b.score);
+    sb.innerHTML = '<div class="vws-title">Progreso</div>';
+    for (const {label, score: sc} of rows) {
+      sb.innerHTML += `<div class="vwr"><span class="vwr-word">${label}</span><span class="vwr-score ${scoreClass(sc)}">${sc > 0 ? '+' : ''}${sc}</span></div>`;
+    }
+  } catch(e) {}
+}
+
+// Global Enter → next
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const nb = document.getElementById('next-btn');
+    if (nb && nb.style.display !== 'none') { nb.click(); return; }
+  }
+});
+
+// ══════════════════════════════════════════════════════════════════════════════
+// GAME RUNNERS
+// ══════════════════════════════════════════════════════════════════════════════
+
+const GAME_RUNNERS = {};
+
+// ── Letras ──────────────────────────────────────────────────────────────────
+
+GAME_RUNNERS.letras = function(body) {
+  let q = null;
+  let answered = false;
+  const {main, sb} = sidebarLayout(body);
+
+  async function loadQuestion() {
+    main.innerHTML = '<div class="loading">Cargando…</div>';
+    updateSidebar(sb, 'letras');
+    try { q = await apiGet('/api/game/letras/next'); }
+    catch(e) { main.innerHTML = '<div class="loading">Error al cargar.</div>'; return; }
+    answered = false;
+    render();
+  }
+
+  function render() {
+    main.innerHTML = '';
+
+    const card = makeCard(`
+      <div class="q-label">Clase 1 — Letras</div>
+      <div class="q-word">${q.letter}</div>
+      <div class="q-trans">${q.lower}</div>
+      <div class="q-instruction">Como se pronuncia el nombre de esta letra?<br>Ej: A → "a", B → "Be", F → "Ef"</div>
+      <div class="score-badge ${scoreClass(q.score)}">★ ${q.score}</div>
+    `);
+    main.appendChild(card);
+
+    const inp = makeInput('Nombre de la letra…');
+    const row = document.createElement('div');
+    row.className = 'ans-row';
+    const btn = document.createElement('button');
+    btn.className = 'btn-primary';
+    btn.textContent = 'Verificar';
+    row.append(inp, btn);
+    main.appendChild(row);
+
+    const kbdWrap = document.createElement('div');
+    main.appendChild(kbdWrap);
+    buildKeyboard(inp, kbdWrap);
+
+    const resultArea = document.createElement('div');
+    main.appendChild(resultArea);
+
+    inp.focus();
+
+    async function submit() {
+      if (answered || !inp.value.trim()) return;
+      answered = true;
+      btn.disabled = true;
+      const res = await apiPost('/api/game/letras/answer', {letter: q.letter, answer: inp.value.trim()});
+      inp.className = 'ans-input ' + (res.correct ? 'correct-border' : 'error-border');
+      updateSidebar(sb, 'letras');
+      resultArea.innerHTML = '';
+      if (res.correct) {
+        resultArea.appendChild(makeResultBanner(true, `<strong>✔ Correcto!</strong> <em>${q.letter}</em> → "${res.name}"<br><span style="color:var(--muted);font-size:.85rem">Pronunciacion: ${res.pron}</span>`));
+      } else {
+        resultArea.appendChild(makeResultBanner(false, `<strong>✘ Incorrecto.</strong> La respuesta era: <strong>${res.name}</strong><br><span style="color:var(--muted);font-size:.85rem">Pronunciacion: ${res.pron}</span>`));
+      }
+      playText(q.letter);
+      resultArea.appendChild(makeNextBtn(loadQuestion));
+    }
+
+    btn.onclick = submit;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  }
+
+  loadQuestion();
+};
+
+// ── Consonantes ─────────────────────────────────────────────────────────────
+
+GAME_RUNNERS.consonantes = function(body) {
+  let q = null;
+  let answered = false;
+  const {main, sb} = sidebarLayout(body);
+
+  async function loadQuestion() {
+    main.innerHTML = '<div class="loading">Cargando…</div>';
+    updateSidebar(sb, 'consonantes');
+    try { q = await apiGet('/api/game/consonantes/next'); }
+    catch(e) { main.innerHTML = '<div class="loading">Error al cargar.</div>'; return; }
+    answered = false;
+    render();
+  }
+
+  function render() {
+    main.innerHTML = '';
+
+    const card = makeCard(`
+      <div class="q-label">Clase 3 — Consonantes</div>
+      <div class="q-word">${q.word}</div>
+      <div class="q-trans">${q.trans}</div>
+      <div class="q-instruction">Regla: <strong>${q.rule}</strong><br>Escribi como se pronuncia esta palabra aplicando la regla.</div>
+      <div class="score-badge ${scoreClass(q.score)}">★ ${q.score}</div>
+    `);
+    main.appendChild(card);
+
+    const audioBtn = document.createElement('button');
+    audioBtn.className = 'q-audio-btn';
+    audioBtn.innerHTML = '🔊 Escuchar';
+    audioBtn.onclick = () => playText(q.word);
+    main.appendChild(audioBtn);
+
+    const inp = makeInput('Escritura fonetica…');
+    const row = document.createElement('div');
+    row.className = 'ans-row';
+    const btn = document.createElement('button');
+    btn.className = 'btn-primary';
+    btn.textContent = 'Verificar';
+    row.append(inp, btn);
+    main.appendChild(row);
+
+    const kbdWrap = document.createElement('div');
+    main.appendChild(kbdWrap);
+    buildKeyboard(inp, kbdWrap);
+
+    const resultArea = document.createElement('div');
+    main.appendChild(resultArea);
+
+    inp.focus();
+
+    async function submit() {
+      if (answered || !inp.value.trim()) return;
+      answered = true;
+      btn.disabled = true;
+      const res = await apiPost('/api/game/consonantes/answer', {word: q.word, answer: inp.value.trim()});
+      inp.className = 'ans-input ' + (res.correct ? 'correct-border' : 'error-border');
+      updateSidebar(sb, 'consonantes');
+      resultArea.innerHTML = '';
+      if (res.correct) {
+        resultArea.appendChild(makeResultBanner(true, `<strong>✔ Correcto!</strong> ${q.word} → <strong>${res.phonetic}</strong><br><span style="color:var(--muted);font-size:.85rem">Regla: ${res.rule}</span>`));
+      } else {
+        resultArea.appendChild(makeResultBanner(false, `<strong>✘ Incorrecto.</strong> Debia escribir: <strong>${res.phonetic}</strong><br><span style="color:var(--muted);font-size:.85rem">Regla: ${res.rule}</span>`));
+      }
+      playText(q.word);
+      resultArea.appendChild(makeNextBtn(loadQuestion));
+    }
+
+    btn.onclick = submit;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  }
+
+  loadQuestion();
+};
+
+// ── Vocabulario ──────────────────────────────────────────────────────────────
+
+GAME_RUNNERS.vocabulario = function(body) {
+  let mode = null;
+  let q = null;
+  let answered = false;
+  let attempt = 1;
+  let sidebarData = [];
+  let sidebar = null;
+
+  async function loadSidebar() {
+    try { sidebarData = await apiGet(`/api/game/vocabulario/progress?mode=${mode}`); } catch(e) {}
+  }
+
+  function renderSidebar(container) {
+    const sorted = [...sidebarData].sort((a,b) => a.score - b.score);
+    container.innerHTML = `<div class="vws-title">Progreso</div>`;
+    for (const row of sorted) {
+      const label = mode === 'ru-es' ? row.word : (row.trans[0] || row.word);
+      const sc = row.score;
+      container.innerHTML += `<div class="vwr"><span class="vwr-word">${label}</span><span class="vwr-score ${scoreClass(sc)}">${sc > 0 ? '+' : ''}${sc}</span></div>`;
+    }
+  }
+
+  function showModeSelect() {
+    body.innerHTML = `
+      <div class="q-card">
+        <div class="q-label">Clase 4 — Vocabulario</div>
+        <h3 style="margin-bottom:12px">Elegi el modo</h3>
+        <div class="mode-grid">
+          <div class="mode-btn" id="m-rues">Ruso → Español</div>
+          <div class="mode-btn" id="m-esru">Español → Ruso</div>
+        </div>
+      </div>`;
+    document.getElementById('m-rues').onclick = () => { mode = 'ru-es'; loadQuestion(); };
+    document.getElementById('m-esru').onclick = () => { mode = 'es-ru'; loadQuestion(); };
+  }
+
+  async function loadQuestion() {
+    if (!sidebar) {
+      // First question: build layout
+      body.innerHTML = '';
+      const layout = document.createElement('div');
+      layout.className = 'vocab-layout';
+      const main2 = document.createElement('div');
+      main2.className = 'vocab-main';
+      sidebar = document.createElement('div');
+      sidebar.className = 'vocab-sidebar';
+      layout.append(main2, sidebar);
+      body.appendChild(layout);
+      body._main = main2;
+    }
+    const main = body._main;
+    main.innerHTML = '<div class="loading">Cargando…</div>';
+    await loadSidebar();
+    renderSidebar(sidebar);
+    try { q = await apiGet(`/api/game/vocabulario/next?mode=${mode}`); }
+    catch(e) { main.innerHTML = '<div class="loading">Error al cargar.</div>'; return; }
+    answered = false;
+    attempt = 1;
+    render(main);
+  }
+
+  function render(main) {
+    main.innerHTML = '';
+
+    const card = makeCard(`
+      <div class="q-label">Clase 4 — Vocabulario (${mode === 'ru-es' ? 'Ruso → Español' : 'Español → Ruso'})</div>
+      <div class="q-word">${q.display}</div>
+      <div class="score-badge ${scoreClass(q.score)}">★ ${q.score}</div>
+    `);
+    main.appendChild(card);
+
+    const audioBtn = document.createElement('button');
+    audioBtn.className = 'q-audio-btn';
+    audioBtn.innerHTML = '🔊 Escuchar';
+    audioBtn.onclick = () => playText(q.word);
+    main.appendChild(audioBtn);
+
+    // Auto-play on load
+    playText(q.word);
+
+    const inp = makeInput(mode === 'ru-es' ? 'Traduccion al español…' : 'En ruso…');
+    const row = document.createElement('div');
+    row.className = 'ans-row';
+    const btn = document.createElement('button');
+    btn.className = 'btn-primary';
+    btn.textContent = 'Verificar';
+    row.append(inp, btn);
+    main.appendChild(row);
+
+    if (mode === 'es-ru') {
+      const kbdWrap = document.createElement('div');
+      main.appendChild(kbdWrap);
+      buildKeyboard(inp, kbdWrap);
+    }
+
+    const hintArea = document.createElement('div');
+    main.appendChild(hintArea);
+
+    const resultArea = document.createElement('div');
+    main.appendChild(resultArea);
+
+    inp.focus();
+
+    async function submit() {
+      if (answered || !inp.value.trim()) return;
+      const res = await apiPost('/api/game/vocabulario/answer', {
+        word: q.word, answer: inp.value.trim(), mode, attempt
+      });
+
+      sidebarData = sidebarData.map(r => r.word === q.word ? {...r, score: res.score} : r);
+      renderSidebar(sidebar);
+
+      if (res.correct) {
+        answered = true;
+        btn.disabled = true;
+        inp.className = 'ans-input correct-border';
+        resultArea.innerHTML = '';
+        const corrStr = res.correct_answers.join(', ');
+        resultArea.appendChild(makeResultBanner(true, `<strong>✔ Correcto!</strong> ${corrStr}`));
+        resultArea.appendChild(makeNextBtn(loadQuestion));
+      } else {
+        inp.className = 'ans-input error-border';
+        attempt++;
+        hintArea.innerHTML = '';
+        if (res.hints) {
+          const hRow = document.createElement('div');
+          hRow.className = 'hints-row';
+          hRow.innerHTML = '<span style="font-size:.8rem;color:var(--muted);width:100%">Pistas:</span>';
+          for (const h of res.hints) {
+            const chip = document.createElement('button');
+            chip.className = 'hint-chip';
+            chip.textContent = h;
+            chip.onclick = () => { inp.value = h; inp.focus(); };
+            hRow.appendChild(chip);
+          }
+          hintArea.appendChild(hRow);
+        }
+        if (attempt > 3) {
+          answered = true;
+          btn.disabled = true;
+          const corrStr = res.correct_answers.join(', ');
+          resultArea.innerHTML = '';
+          resultArea.appendChild(makeResultBanner(false, `<strong>✘</strong> La respuesta era: <strong>${corrStr}</strong>`));
+          playText(q.word);
+          resultArea.appendChild(makeNextBtn(loadQuestion));
+        } else {
+          inp.value = '';
+          inp.focus();
+        }
+      }
+    }
+
+    btn.onclick = submit;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  }
+
+  function showModeSelectVocab() {
+    sidebar = null;
+    body.innerHTML = `
+      <div class="q-card" style="max-width:420px;margin:24px auto">
+        <div class="q-label">Clase 4 — Vocabulario</div>
+        <h3 style="margin-bottom:12px">Elegi el modo</h3>
+        <div class="mode-grid">
+          <div class="mode-btn" id="m-rues">Ruso → Español</div>
+          <div class="mode-btn" id="m-esru">Español → Ruso</div>
+        </div>
+      </div>`;
+    document.getElementById('m-rues').onclick = () => { mode = 'ru-es'; loadQuestion(); };
+    document.getElementById('m-esru').onclick = () => { mode = 'es-ru'; loadQuestion(); };
+  }
+
+  showModeSelectVocab();
+};
+
+// ── Género ───────────────────────────────────────────────────────────────────
+
+GAME_RUNNERS.genero = function(body) {
+  let mode = null;
+  let q = null;
+  let answered = false;
+  let main, sb;
+
+  function showModeSelect() {
+    body.innerHTML = `
+      <div class="q-card" style="max-width:480px;margin:24px auto">
+        <div class="q-label">Clase 4b — Genero</div>
+        <h3 style="margin-bottom:12px">Elegi el modo</h3>
+        <div class="mode-grid">
+          <div class="mode-btn" id="m-pron">Pronombre<br><small>он / она / оно</small></div>
+          <div class="mode-btn" id="m-pos">Posesivo<br><small>мой / моя / моё</small></div>
+          <div class="mode-btn" id="m-trad">Traduccion<br><small>Вот + pronombre</small></div>
+          <div class="mode-btn" id="m-mix">Mixto</div>
+        </div>
+      </div>`;
+    document.getElementById('m-pron').onclick = () => { mode='pronombre'; initLayout(); loadQuestion(); };
+    document.getElementById('m-pos').onclick  = () => { mode='posesivo';  initLayout(); loadQuestion(); };
+    document.getElementById('m-trad').onclick = () => { mode='traduccion';initLayout(); loadQuestion(); };
+    document.getElementById('m-mix').onclick  = () => { mode='mixto';     initLayout(); loadQuestion(); };
+  }
+
+  function initLayout() {
+    const r = sidebarLayout(body);
+    main = r.main; sb = r.sb;
+  }
+
+  async function loadQuestion() {
+    main.innerHTML = '<div class="loading">Cargando…</div>';
+    updateSidebar(sb, 'genero');
+    try { q = await apiGet(`/api/game/genero/next?mode=${mode}`); }
+    catch(e) { main.innerHTML = '<div class="loading">Error al cargar.</div>'; return; }
+    answered = false;
+    render();
+  }
+
+  function render() {
+    main.innerHTML = '';
+
+    const card = makeCard(`
+      <div class="q-label">Clase 4b — Genero</div>
+      <div class="q-word">${q.word}</div>
+      <div class="q-trans">${q.trans}</div>
+      <div class="q-instruction">${q.instruccion}</div>
+      <div class="score-badge ${scoreClass(q.score)}">★ ${q.score}</div>
+    `);
+    main.appendChild(card);
+
+    const inp = makeInput('Tu respuesta…');
+    const row = document.createElement('div');
+    row.className = 'ans-row';
+    const btn = document.createElement('button');
+    btn.className = 'btn-primary';
+    btn.textContent = 'Verificar';
+    row.append(inp, btn);
+    main.appendChild(row);
+
+    const kbdWrap = document.createElement('div');
+    main.appendChild(kbdWrap);
+    buildKeyboard(inp, kbdWrap);
+
+    const resultArea = document.createElement('div');
+    main.appendChild(resultArea);
+
+    inp.focus();
+
+    async function submit() {
+      if (answered || !inp.value.trim()) return;
+      answered = true;
+      btn.disabled = true;
+      const res = await apiPost('/api/game/genero/answer', {word: q.word, answer: inp.value.trim(), mode: q.mode});
+      inp.className = 'ans-input ' + (res.correct ? 'correct-border' : 'error-border');
+      playText(q.word);
+      updateSidebar(sb, 'genero');
+      resultArea.innerHTML = '';
+      if (res.correct) {
+        resultArea.appendChild(makeResultBanner(true,
+          `<strong>✔ Correcto!</strong> ${res.gender_label}<br>Pronombre: <strong>${res.pronombre}</strong> · Posesivo: <strong>${res.posesivo}</strong>`));
+      } else {
+        resultArea.appendChild(makeResultBanner(false,
+          `<strong>✘ Incorrecto.</strong> ${res.gender_label}<br>Pronombre: <strong>${res.pronombre}</strong> · Posesivo: <strong>${res.posesivo}</strong>`));
+      }
+      resultArea.appendChild(makeNextBtn(loadQuestion));
+    }
+
+    btn.onclick = submit;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  }
+
+  showModeSelect();
+};
+
+// ── Fonética ─────────────────────────────────────────────────────────────────
+
+GAME_RUNNERS.fonetica = function(body) {
+  let q = null;
+  let answered = false;
+  let attempt = 1;
+  const {main, sb} = sidebarLayout(body);
+
+  async function loadQuestion() {
+    main.innerHTML = '<div class="loading">Cargando…</div>';
+    updateSidebar(sb, 'fonetica');
+    try { q = await apiGet('/api/game/fonetica/next'); }
+    catch(e) { main.innerHTML = '<div class="loading">Error al cargar.</div>'; return; }
+    answered = false;
+    attempt = 1;
+    render();
+  }
+
+  function render() {
+    main.innerHTML = '';
+
+    const card = makeCard(`
+      <div class="q-label">Clase 5 — Fonetica</div>
+      <div class="q-word">${q.word}</div>
+      <div class="q-trans">${q.trans}</div>
+      <div class="q-instruction">Como se <em>pronuncia realmente</em> esta palabra? Escribila foneticamente.</div>
+      <div class="score-badge ${scoreClass(q.score)}">★ ${q.score}</div>
+    `);
+    main.appendChild(card);
+
+    const audioBtn = document.createElement('button');
+    audioBtn.className = 'q-audio-btn';
+    audioBtn.innerHTML = '🔊 Escuchar';
+    audioBtn.onclick = () => playText(q.word, 'fonetica');
+    main.appendChild(audioBtn);
+
+    const inp = makeInput('Pronunciacion real…');
+    const row = document.createElement('div');
+    row.className = 'ans-row';
+    const btn = document.createElement('button');
+    btn.className = 'btn-primary';
+    btn.textContent = 'Verificar';
+    row.append(inp, btn);
+    main.appendChild(row);
+
+    const kbdWrap = document.createElement('div');
+    main.appendChild(kbdWrap);
+    buildKeyboard(inp, kbdWrap);
+
+    const resultArea = document.createElement('div');
+    main.appendChild(resultArea);
+
+    inp.focus();
+
+    async function submit() {
+      if (answered || !inp.value.trim()) return;
+      const res = await apiPost('/api/game/fonetica/answer', {word: q.word, answer: inp.value.trim(), attempt});
+
+      if (res.correct) {
+        answered = true;
+        btn.disabled = true;
+        inp.className = 'ans-input correct-border';
+        updateSidebar(sb, 'fonetica');
+        resultArea.innerHTML = '';
+        resultArea.appendChild(makeResultBanner(true,
+          `<strong>✔ Correcto!</strong> ${q.word} → <strong>${res.fonetica}</strong><br><span style="color:var(--muted);font-size:.85rem">${res.regla}</span>`));
+        playText(q.word, 'fonetica');
+        resultArea.appendChild(makeNextBtn(loadQuestion));
+      } else {
+        attempt++;
+        inp.className = 'ans-input error-border';
+        if (attempt > 2) {
+          answered = true;
+          btn.disabled = true;
+          updateSidebar(sb, 'fonetica');
+          resultArea.innerHTML = '';
+          resultArea.appendChild(makeResultBanner(false,
+            `<strong>✘</strong> La pronunciacion correcta: <strong>${res.fonetica}</strong><br><span style="color:var(--muted);font-size:.85rem">${res.regla}<br>${res.descripcion}</span>`));
+          playText(q.word, 'fonetica');
+          resultArea.appendChild(makeNextBtn(loadQuestion));
+        } else {
+          resultArea.innerHTML = '';
+          resultArea.appendChild(makeResultBanner(false, `<strong>✘</strong> Intenta de nuevo. Pista: regla es <em>${res.regla}</em>`));
+          inp.value = '';
+          inp.focus();
+        }
+      }
+    }
+
+    btn.onclick = submit;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  }
+
+  loadQuestion();
+};
+
+// ── ¿Dónde está? ─────────────────────────────────────────────────────────────
+
+GAME_RUNNERS.donde = function(body) {
+  let mode = null;
+  let q = null;
+  let answered = false;
+  let main, sb;
+
+  function showModeSelect() {
+    body.innerHTML = `
+      <div class="q-card" style="max-width:480px;margin:24px auto">
+        <div class="q-label">Clase 8 — Donde esta?</div>
+        <h3 style="margin-bottom:12px">Elegi el modo</h3>
+        <div class="mode-grid">
+          <div class="mode-btn" id="m-pron">Pronombre<br><small>он / она / оно</small></div>
+          <div class="mode-btn" id="m-pos">Posesivo<br><small>мой / моя / моё</small></div>
+          <div class="mode-btn" id="m-trad">Traduccion completa</div>
+          <div class="mode-btn" id="m-mix">Mixto</div>
+        </div>
+      </div>`;
+    document.getElementById('m-pron').onclick = () => { mode='pronombre';  initLayout(); loadQuestion(); };
+    document.getElementById('m-pos').onclick  = () => { mode='posesivo';   initLayout(); loadQuestion(); };
+    document.getElementById('m-trad').onclick = () => { mode='traduccion'; initLayout(); loadQuestion(); };
+    document.getElementById('m-mix').onclick  = () => { mode='mixto';      initLayout(); loadQuestion(); };
+  }
+
+  function initLayout() {
+    const r = sidebarLayout(body);
+    main = r.main; sb = r.sb;
+  }
+
+  async function loadQuestion() {
+    main.innerHTML = '<div class="loading">Cargando…</div>';
+    updateSidebar(sb, 'donde');
+    try { q = await apiGet(`/api/game/donde/next?mode=${mode}`); }
+    catch(e) { main.innerHTML = '<div class="loading">Error al cargar.</div>'; return; }
+    answered = false;
+    render();
+  }
+
+  function render() {
+    main.innerHTML = '';
+
+    const card = makeCard(`
+      <div class="q-label">Clase 8 — Donde esta?</div>
+      <div class="q-word">${q.word}</div>
+      <div class="q-trans">${q.trans}</div>
+      <div class="q-instruction">${q.instruccion}</div>
+      <div style="margin-top:8px;font-size:1.05rem;color:var(--accent)">${q.pregunta.replace(/\n/g,'<br>')}</div>
+      <div class="score-badge ${scoreClass(q.score)}">★ ${q.score}</div>
+    `);
+    main.appendChild(card);
+
+    const audioBtn = document.createElement('button');
+    audioBtn.className = 'q-audio-btn';
+    audioBtn.innerHTML = '🔊 Escuchar pregunta';
+    audioBtn.onclick = () => playText(q.pregunta.split('\n')[0]);
+    main.appendChild(audioBtn);
+
+    const inp = makeInput('Tu respuesta…');
+    const row = document.createElement('div');
+    row.className = 'ans-row';
+    const btn = document.createElement('button');
+    btn.className = 'btn-primary';
+    btn.textContent = 'Verificar';
+    row.append(inp, btn);
+    main.appendChild(row);
+
+    const kbdWrap = document.createElement('div');
+    main.appendChild(kbdWrap);
+    buildKeyboard(inp, kbdWrap);
+
+    const resultArea = document.createElement('div');
+    main.appendChild(resultArea);
+
+    inp.focus();
+
+    async function submit() {
+      if (answered || !inp.value.trim()) return;
+      answered = true;
+      btn.disabled = true;
+      const res = await apiPost('/api/game/donde/answer', {word: q.word, answer: inp.value.trim(), mode: q.mode});
+      inp.className = 'ans-input ' + (res.correct ? 'correct-border' : 'error-border');
+      playText(q.audio_respuesta);
+      updateSidebar(sb, 'donde');
+      resultArea.innerHTML = '';
+      const dialog = q.respuesta_completa.replace(/\n/g,'<br>');
+      if (res.correct) {
+        resultArea.appendChild(makeResultBanner(true,
+          `<strong>✔ Correcto!</strong> ${res.gender_label}<br><em>${dialog}</em>`));
+      } else {
+        resultArea.appendChild(makeResultBanner(false,
+          `<strong>✘ Incorrecto.</strong> ${res.gender_label}<br>Respuesta: <em>${dialog}</em>`));
+      }
+      resultArea.appendChild(makeNextBtn(loadQuestion));
+    }
+
+    btn.onclick = submit;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  }
+
+  showModeSelect();
+};
+
+// ── Presentación ─────────────────────────────────────────────────────────────
+
+GAME_RUNNERS.presentacion = function(body) {
+  let mode = null;
+  let q = null;
+  let main, sb;
+
+  function showModeSelect() {
+    body.innerHTML = `
+      <div class="q-card" style="max-width:420px;margin:24px auto">
+        <div class="q-label">Clase 9 — Presentacion</div>
+        <h3 style="margin-bottom:12px">Elegi el modo</h3>
+        <div class="mode-grid">
+          <div class="mode-btn" id="m-h">Completar huecos</div>
+          <div class="mode-btn" id="m-d">Dialogos</div>
+          <div class="mode-btn" id="m-m">Mixto</div>
+        </div>
+      </div>`;
+    document.getElementById('m-h').onclick = () => { mode='huecos';   initLayout(); loadQuestion(); };
+    document.getElementById('m-d').onclick = () => { mode='dialogos'; initLayout(); loadQuestion(); };
+    document.getElementById('m-m').onclick = () => { mode='mixto';    initLayout(); loadQuestion(); };
+  }
+
+  function initLayout() {
+    const r = sidebarLayout(body);
+    main = r.main; sb = r.sb;
+  }
+
+  async function loadQuestion() {
+    main.innerHTML = '<div class="loading">Cargando…</div>';
+    updateSidebar(sb, 'presentacion');
+    try { q = await apiGet(`/api/game/presentacion/next?mode=${mode}`); }
+    catch(e) { main.innerHTML = '<div class="loading">Error al cargar.</div>'; return; }
+    if (q.tipo === 'hueco') renderHueco();
+    else renderDialogue();
+  }
+
+  function renderHueco() {
+    main.innerHTML = '';
+
+    const card = makeCard(`
+      <div class="q-label">Clase 9 — Presentacion / Huecos</div>
+      <div class="q-instruction">Completa la oracion con la palabra que falta.</div>
+      <div class="q-word" style="font-size:1.4rem;margin:12px 0">${q.pregunta}</div>
+      ${q.note ? `<div class="q-trans" style="margin-top:4px">💡 ${q.note}</div>` : ''}
+      <div class="score-badge ${scoreClass(q.score)}">★ ${q.score}</div>
+    `);
+    main.appendChild(card);
+
+    const inp = makeInput('La palabra que falta…');
+    const row = document.createElement('div');
+    row.className = 'ans-row';
+    const btn = document.createElement('button');
+    btn.className = 'btn-primary';
+    btn.textContent = 'Verificar';
+    row.append(inp, btn);
+    main.appendChild(row);
+
+    const kbdWrap = document.createElement('div');
+    main.appendChild(kbdWrap);
+    buildKeyboard(inp, kbdWrap);
+
+    const resultArea = document.createElement('div');
+    main.appendChild(resultArea);
+
+    inp.focus();
+
+    async function submit() {
+      if (!inp.value.trim()) return;
+      btn.disabled = true;
+      const res = await apiPost('/api/game/presentacion/answer', {key: q.key, tipo: 'hueco', answer: inp.value.trim()});
+      inp.className = 'ans-input ' + (res.correct ? 'correct-border' : 'error-border');
+      updateSidebar(sb, 'presentacion');
+      playText(q.audio);
+      resultArea.innerHTML = '';
+      if (res.correct) {
+        resultArea.appendChild(makeResultBanner(true, `<strong>✔ Correcto!</strong> ${q.after}`));
+      } else {
+        resultArea.appendChild(makeResultBanner(false, `<strong>✘ Incorrecto.</strong> ${q.after}`));
+      }
+      resultArea.appendChild(makeNextBtn(loadQuestion));
+    }
+
+    btn.onclick = submit;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  }
+
+  function renderDialogue() {
+    main.innerHTML = '';
+
+    const box = document.createElement('div');
+    box.className = 'dialogue-box';
+    box.innerHTML = `
+      <div class="q-label">Clase 9 — Presentacion / Dialogo</div>
+      <div style="font-weight:600;font-size:1rem">${q.titulo}</div>
+      <div class="dialogue-meta">${q.subtitulo}</div>`;
+    main.appendChild(box);
+
+    const progBar = document.createElement('div');
+    progBar.className = 'dial-prog';
+    const progFill = document.createElement('div');
+    progFill.className = 'dial-prog-bar';
+    progFill.style.width = '0%';
+    progBar.appendChild(progFill);
+    main.appendChild(progBar);
+
+    const prompts = q.steps.filter(s => s.isPrompt);
+    const results = new Array(q.steps.length).fill(null);
+    let stepIdx = 0;
+
+    function renderStep() {
+      box.innerHTML = `
+        <div class="q-label">Clase 9 — Presentacion / Dialogo</div>
+        <div style="font-weight:600;font-size:1rem">${q.titulo}</div>
+        <div class="dialogue-meta">${q.subtitulo}</div>`;
+
+      for (let i = 0; i < stepIdx; i++) {
+        const s = q.steps[i];
+        const div = document.createElement('div');
+        div.className = 'dialogue-step';
+        div.innerHTML = `<div class="step-speaker">${s.speaker}</div>`;
+        if (s.isPrompt) {
+          div.innerHTML += `<div class="step-text" style="border:1px solid var(--${results[i] ? 'success' : 'error'})">${s.correct}</div>`;
+          const r = document.createElement('div');
+          r.className = 'step-result ' + (results[i] ? 'ok' : 'err');
+          r.textContent = results[i] ? '✔ Correcto' : '✘ Incorrecto';
+          div.appendChild(r);
+        } else {
+          div.innerHTML += `<div class="step-text">${s.text}</div>`;
+        }
+        box.appendChild(div);
+      }
+
+      if (stepIdx < q.steps.length) {
+        const s = q.steps[stepIdx];
+        const div = document.createElement('div');
+        div.className = 'dialogue-step';
+        div.innerHTML = `<div class="step-speaker">${s.speaker}</div>`;
+
+        if (!s.isPrompt) {
+          div.innerHTML += `<div class="step-text">${s.text}</div>`;
+          box.appendChild(div);
+          playText(s.audio || s.text);
+          setTimeout(() => { stepIdx++; renderStep(); }, 1500);
+          return;
+        }
+
+        const inp = makeInput(s.note ? `(${s.note})` : 'Tu respuesta…');
+        const row = document.createElement('div');
+        row.className = 'ans-row';
+        const btn = document.createElement('button');
+        btn.className = 'btn-primary';
+        btn.textContent = 'Responder';
+        row.append(inp, btn);
+        div.appendChild(row);
+        box.appendChild(div);
+
+        inp.focus();
+
+        async function submit() {
+          if (!inp.value.trim()) return;
+          btn.disabled = true;
+          const res = await apiPost('/api/game/presentacion/step', {correct: s.correct, user_answer: inp.value.trim()});
+          results[stepIdx] = res.correct;
+          const done = results.filter(r => r !== null).length;
+          progFill.style.width = `${done / q.steps.length * 100}%`;
+          stepIdx++;
+          renderStep();
+        }
+
+        btn.onclick = submit;
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+      } else {
+        const correct_count = results.filter(Boolean).length;
+        const total = prompts.length;
+        main.appendChild(makeResultBanner(correct_count === total,
+          `<strong>${correct_count === total ? '✔ Excelente!' : 'Resultado'}</strong> ${correct_count}/${total} respuestas correctas`));
+
+        const promptResults = q.steps
+          .map((s, i) => s.isPrompt ? results[i] : null)
+          .filter(r => r !== null);
+        apiPost('/api/game/presentacion/answer', {
+          key: q.key, tipo: 'dialogo', results: promptResults
+        }).then(() => updateSidebar(sb, 'presentacion')).catch(()=>{});
+
+        main.appendChild(makeNextBtn(loadQuestion));
+      }
+    }
+
+    renderStep();
+  }
+
+  showModeSelect();
+};
+
+// ── Negación ─────────────────────────────────────────────────────────────────
+
+GAME_RUNNERS.negacion = function(body) {
+  let mode = null;
+  let q = null;
+  let answered = false;
+  let main, sb;
+
+  function showModeSelect() {
+    body.innerHTML = `
+      <div class="q-card" style="max-width:480px;margin:24px auto">
+        <div class="q-label">Clase 9b — Negacion</div>
+        <h3 style="margin-bottom:12px">Elegi el modo</h3>
+        <div class="mode-grid">
+          <div class="mode-btn" id="m-c">Frase completa<br><small>Net, eto ne ... eto ...</small></div>
+          <div class="mode-btn" id="m-n">Solo el "ne"<br><small>Completa: eto ne ___</small></div>
+          <div class="mode-btn" id="m-v">Verdadero/Falso</div>
+          <div class="mode-btn" id="m-m">Mixto</div>
+        </div>
+      </div>`;
+    document.getElementById('m-c').onclick = () => { mode='completo'; initLayout(); loadQuestion(); };
+    document.getElementById('m-n').onclick = () => { mode='ne';       initLayout(); loadQuestion(); };
+    document.getElementById('m-v').onclick = () => { mode='vf';       initLayout(); loadQuestion(); };
+    document.getElementById('m-m').onclick = () => { mode='mixto';    initLayout(); loadQuestion(); };
+  }
+
+  function initLayout() {
+    const r = sidebarLayout(body);
+    main = r.main; sb = r.sb;
+  }
+
+  async function loadQuestion() {
+    main.innerHTML = '<div class="loading">Cargando…</div>';
+    updateSidebar(sb, 'negacion');
+    try { q = await apiGet(`/api/game/negacion/next?mode=${mode}`); }
+    catch(e) { main.innerHTML = '<div class="loading">Error al cargar.</div>'; return; }
+    answered = false;
+    render();
+  }
+
+  function render() {
+    main.innerHTML = '';
+
+    const card = makeCard(`
+      <div class="q-label">Clase 9b — Negacion</div>
+      <div class="q-instruction">${q.instruccion}</div>
+      <div class="q-word" style="font-size:1.2rem;margin:10px 0">${q.pregunta.replace(/\n/g,'<br>')}</div>
+      <div style="font-size:.8rem;color:var(--muted)">${q.trans_a} → ${q.trans_b}</div>
+      <div class="score-badge ${scoreClass(q.score_a || 0)}">★ ${q.score_a || 0}</div>
+    `);
+    main.appendChild(card);
+
+    const audioBtn = document.createElement('button');
+    audioBtn.className = 'q-audio-btn';
+    audioBtn.innerHTML = '🔊 Escuchar';
+    audioBtn.onclick = () => playText(q.word_a);
+    main.appendChild(audioBtn);
+
+    const inp = makeInput('Tu respuesta…');
+    const row = document.createElement('div');
+    row.className = 'ans-row';
+    const btn = document.createElement('button');
+    btn.className = 'btn-primary';
+    btn.textContent = 'Verificar';
+    row.append(inp, btn);
+    main.appendChild(row);
+
+    const kbdWrap = document.createElement('div');
+    main.appendChild(kbdWrap);
+    buildKeyboard(inp, kbdWrap);
+
+    const resultArea = document.createElement('div');
+    main.appendChild(resultArea);
+
+    inp.focus();
+
+    async function submit() {
+      if (answered || !inp.value.trim()) return;
+      answered = true;
+      btn.disabled = true;
+      const res = await apiPost('/api/game/negacion/answer', {
+        word_a: q.word_a, word_b: q.word_b,
+        answer: inp.value.trim(),
+        mode: q.mode,
+        correctas: q.correctas,
+      });
+      inp.className = 'ans-input ' + (res.correct ? 'correct-border' : 'error-border');
+      playText(q.word_b);
+      updateSidebar(sb, 'negacion');
+      resultArea.innerHTML = '';
+      if (res.correct) {
+        resultArea.appendChild(makeResultBanner(true,
+          `<strong>✔ Correcto!</strong><br><em>${res.correcta}</em>`));
+      } else {
+        resultArea.appendChild(makeResultBanner(false,
+          `<strong>✘ Incorrecto.</strong><br>Respuesta: <em>${res.correcta}</em>`));
+      }
+      resultArea.appendChild(makeNextBtn(loadQuestion));
+    }
+
+    btn.onclick = submit;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  }
+
+  showModeSelect();
+};
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+
+loadHome();
+</script>
+</body>
+</html>

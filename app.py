@@ -1,0 +1,235 @@
+import os
+from flask import Flask, jsonify, request, send_from_directory, abort
+from gtts import gTTS
+
+# ── Game modules ──────────────────────────────────────────────────────────────
+import clase_1.game        as g_letras
+import clase_3.game        as g_consonantes
+import clase_4.game_vocabulario as g_vocab
+import clase_4.game_genero as g_genero
+import clase_5.game        as g_fonetica
+import clase_8.game        as g_donde
+import clase_9.game_presentacion as g_pres
+import clase_9.game_negacion     as g_neg
+
+app = Flask(__name__, static_folder='.', static_url_path='')
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+AUDIO_DIR = os.path.join(ROOT, 'audio_cache')
+AUDIO_FON = os.path.join(ROOT, 'audio_cache_fonetica')
+os.makedirs(AUDIO_DIR, exist_ok=True)
+os.makedirs(AUDIO_FON, exist_ok=True)
+
+# ── Static ────────────────────────────────────────────────────────────────────
+
+@app.route('/')
+def index():
+    return send_from_directory('.', 'index.html')
+
+@app.route('/audio_cache/<path:fn>')
+def audio(fn):
+    return send_from_directory(AUDIO_DIR, fn)
+
+@app.route('/audio_cache_fonetica/<path:fn>')
+def audio_fon(fn):
+    return send_from_directory(AUDIO_FON, fn)
+
+# ── TTS ───────────────────────────────────────────────────────────────────────
+
+@app.route('/api/tts')
+def tts():
+    text  = request.args.get('text', '')
+    cache = request.args.get('cache', 'default')
+    if not text:
+        abort(400)
+    folder = AUDIO_FON if cache == 'fonetica' else AUDIO_DIR
+    fname  = text + '.mp3'
+    path   = os.path.join(folder, fname)
+    if not os.path.exists(path):
+        gTTS(text=text, lang='ru').save(path)
+    rel = 'audio_cache_fonetica' if cache == 'fonetica' else 'audio_cache'
+    return jsonify({'url': f'/{rel}/{fname}'})
+
+# ── Shared answer-check helper ────────────────────────────────────────────────
+
+@app.route('/api/check', methods=['POST'])
+def api_check():
+    from utils import is_correct
+    data = request.json or {}
+    user    = data.get('user', '')
+    correct = data.get('correct', [])
+    thr     = float(data.get('threshold', 0.78))
+    return jsonify({'correct': is_correct(user, correct, thr)})
+
+# ── Progress summary (home screen) ───────────────────────────────────────────
+
+@app.route('/api/progress/summary')
+def progress_summary():
+    def pct(scores):
+        if not scores:
+            return 0
+        vals = list(scores.values())
+        mx   = max(3, max(vals)) if vals else 3
+        return round(sum(max(0, v) for v in vals) / (len(vals) * mx) * 100)
+
+    return jsonify({
+        'letras':      pct(g_letras.get_progress()),
+        'consonantes': pct(g_consonantes.get_progress()),
+        'vocabulario': pct({**g_vocab.get_progress('ru-es'), **{k+'_es': v for k,v in g_vocab.get_progress('es-ru').items()}}),
+        'genero':      pct(g_genero.get_progress()),
+        'fonetica':    pct(g_fonetica.get_progress()),
+        'donde':       pct(g_donde.get_progress()),
+        'presentacion':pct(g_pres.get_progress()),
+        'negacion':    pct(g_neg.get_progress()),
+    })
+
+# ── Letras (clase 1) ──────────────────────────────────────────────────────────
+
+@app.route('/api/game/letras/next')
+def letras_next():
+    return jsonify(g_letras.next_question())
+
+@app.route('/api/game/letras/answer', methods=['POST'])
+def letras_answer():
+    d = request.json or {}
+    return jsonify(g_letras.check_answer(d['letter'], d['answer']))
+
+@app.route('/api/game/letras/progress')
+def letras_progress():
+    return jsonify(g_letras.get_progress())
+
+# ── Consonantes (clase 3) ─────────────────────────────────────────────────────
+
+@app.route('/api/game/consonantes/next')
+def consonantes_next():
+    return jsonify(g_consonantes.next_question())
+
+@app.route('/api/game/consonantes/answer', methods=['POST'])
+def consonantes_answer():
+    d = request.json or {}
+    return jsonify(g_consonantes.check_answer(d['word'], d['answer']))
+
+@app.route('/api/game/consonantes/progress')
+def consonantes_progress():
+    return jsonify(g_consonantes.get_progress())
+
+# ── Vocabulario (clase 4a) ────────────────────────────────────────────────────
+
+@app.route('/api/game/vocabulario/next')
+def vocab_next():
+    mode = request.args.get('mode', 'ru-es')
+    return jsonify(g_vocab.next_question(mode))
+
+@app.route('/api/game/vocabulario/answer', methods=['POST'])
+def vocab_answer():
+    d       = request.json or {}
+    word    = d['word']
+    answer  = d['answer']
+    mode    = d.get('mode', 'ru-es')
+    attempt = int(d.get('attempt', 1))
+    if mode == 'ru-es':
+        return jsonify(g_vocab.check_answer_ru_es(word, answer, attempt))
+    return jsonify(g_vocab.check_answer_es_ru(word, answer, attempt))
+
+@app.route('/api/game/vocabulario/progress')
+def vocab_progress():
+    mode = request.args.get('mode', 'ru-es')
+    return jsonify(g_vocab.get_full_progress(mode))
+
+# ── Género (clase 4b) ─────────────────────────────────────────────────────────
+
+@app.route('/api/game/genero/next')
+def genero_next():
+    mode = request.args.get('mode', 'mixto')
+    return jsonify(g_genero.next_question(mode))
+
+@app.route('/api/game/genero/answer', methods=['POST'])
+def genero_answer():
+    d = request.json or {}
+    return jsonify(g_genero.check_answer(d['word'], d['answer'], d.get('mode', 'mixto')))
+
+@app.route('/api/game/genero/progress')
+def genero_progress():
+    return jsonify(g_genero.get_progress())
+
+# ── Fonética (clase 5) ────────────────────────────────────────────────────────
+
+@app.route('/api/game/fonetica/next')
+def fonetica_next():
+    return jsonify(g_fonetica.next_question())
+
+@app.route('/api/game/fonetica/answer', methods=['POST'])
+def fonetica_answer():
+    d = request.json or {}
+    return jsonify(g_fonetica.check_answer(d['word'], d['answer'], int(d.get('attempt', 1))))
+
+@app.route('/api/game/fonetica/progress')
+def fonetica_progress():
+    return jsonify(g_fonetica.get_progress())
+
+# ── ¿Dónde está? (clase 8) ────────────────────────────────────────────────────
+
+@app.route('/api/game/donde/next')
+def donde_next():
+    mode = request.args.get('mode', 'mixto')
+    return jsonify(g_donde.next_question(mode))
+
+@app.route('/api/game/donde/answer', methods=['POST'])
+def donde_answer():
+    d = request.json or {}
+    return jsonify(g_donde.check_answer(d['word'], d['answer'], d.get('mode', 'mixto')))
+
+@app.route('/api/game/donde/progress')
+def donde_progress():
+    return jsonify(g_donde.get_progress())
+
+# ── Presentación (clase 9a) ───────────────────────────────────────────────────
+
+@app.route('/api/game/presentacion/next')
+def pres_next():
+    mode = request.args.get('mode', 'mixto')
+    return jsonify(g_pres.next_question(mode))
+
+@app.route('/api/game/presentacion/answer', methods=['POST'])
+def pres_answer():
+    d = request.json or {}
+    return jsonify(g_pres.check_answer(
+        d['key'], d['tipo'],
+        answer=d.get('answer', ''),
+        results=d.get('results'),
+    ))
+
+@app.route('/api/game/presentacion/step', methods=['POST'])
+def pres_step():
+    d = request.json or {}
+    return jsonify(g_pres.check_step(d['correct'], d['user_answer']))
+
+@app.route('/api/game/presentacion/progress')
+def pres_progress():
+    return jsonify(g_pres.get_progress())
+
+# ── Negación (clase 9b) ───────────────────────────────────────────────────────
+
+@app.route('/api/game/negacion/next')
+def neg_next():
+    mode = request.args.get('mode', 'mixto')
+    return jsonify(g_neg.next_question(mode))
+
+@app.route('/api/game/negacion/answer', methods=['POST'])
+def neg_answer():
+    d = request.json or {}
+    correctas = d.get('correctas')
+    if correctas:
+        return jsonify(g_neg.check_answer_with_correctas(
+            d['word_a'], d['word_b'], d['answer'], correctas))
+    return jsonify(g_neg.check_answer(
+        d['word_a'], d['word_b'], d['answer'], d.get('mode', 'mixto')))
+
+@app.route('/api/game/negacion/progress')
+def neg_progress():
+    return jsonify(g_neg.get_progress())
+
+# ─────────────────────────────────────────────────────────────────────────────
+
+if __name__ == '__main__':
+    app.run(debug=True, port=8080)
