@@ -11,8 +11,18 @@ import clase_5.game        as g_fonetica
 import clase_8.game        as g_donde
 import clase_9.game_presentacion as g_pres
 import clase_9.game_negacion     as g_neg
+import clase_10.game_pronombres  as g_pron
+import clase_11.game_saludos     as g_sal
+import clase_17.game_plural      as g_plural
 
 app = Flask(__name__, static_folder='.', static_url_path='')
+
+@app.after_request
+def no_cache(r):
+    if request.path.startswith('/api/'):
+        r.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate'
+        r.headers['Pragma'] = 'no-cache'
+    return r
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 AUDIO_DIR = os.path.join(ROOT, 'audio_cache')
@@ -81,6 +91,9 @@ def progress_summary():
         'donde':       pct(g_donde.get_progress()),
         'presentacion':pct(g_pres.get_progress()),
         'negacion':    pct(g_neg.get_progress()),
+        'pronombres':  pct(g_pron.get_progress()),
+        'saludos':     pct(g_sal.get_progress()),
+        'plural':      pct(g_plural.get_progress()),
     })
 
 # ── Letras (clase 1) ──────────────────────────────────────────────────────────
@@ -228,6 +241,58 @@ def neg_answer():
 @app.route('/api/game/negacion/progress')
 def neg_progress():
     return jsonify(g_neg.get_progress())
+
+# ── Pronombres (clase 10) ─────────────────────────────────────────────────────
+
+@app.route('/api/game/pronombres/next')
+def pron_next():
+    return jsonify(g_pron.next_question())
+
+@app.route('/api/game/pronombres/check_nom', methods=['POST'])
+def pron_check_nom():
+    d = request.json or {}
+    return jsonify(g_pron.check_nom(d['nom'], d['answer']))
+
+@app.route('/api/game/pronombres/check_acus', methods=['POST'])
+def pron_check_acus():
+    d = request.json or {}
+    return jsonify(g_pron.check_acus(d['nom'], d['answer']))
+
+@app.route('/api/game/pronombres/progress')
+def pron_progress():
+    return jsonify(g_pron.get_progress())
+
+# ── Saludos (clase 11) ────────────────────────────────────────────────────────
+
+@app.route('/api/game/saludos/next')
+def sal_next():
+    mode = request.args.get('mode', 'ru-es')
+    return jsonify(g_sal.next_question(mode))
+
+@app.route('/api/game/saludos/answer', methods=['POST'])
+def sal_answer():
+    d = request.json or {}
+    return jsonify(g_sal.check_answer(d['key'], d['answer'], d.get('mode', 'ru-es')))
+
+@app.route('/api/game/saludos/progress')
+def sal_progress():
+    return jsonify(g_sal.get_progress())
+
+# ── Plural (clase 17) ─────────────────────────────────────────────────────────
+
+@app.route('/api/game/plural/next')
+def plural_next():
+    return jsonify(g_plural.next_question())
+
+@app.route('/api/game/plural/answer', methods=['POST'])
+def plural_answer():
+    d       = request.json or {}
+    attempt = int(d.get('attempt', 1))
+    return jsonify(g_plural.check_answer(d['word'], d['answer'], attempt))
+
+@app.route('/api/game/plural/progress')
+def plural_progress():
+    return jsonify(g_plural.get_full_progress())
 
 # ─────────────────────────────────────────────────────────────────────────────
 

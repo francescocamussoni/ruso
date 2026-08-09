@@ -44,12 +44,23 @@ def pick_weighted(scores: dict, pool: list) -> str:
 
 # ── Genero gramatical ─────────────────────────────────────────────────────────
 
+def _load_generos():
+    try:
+        from palabras import generos
+        return generos
+    except ImportError:
+        return {}
+
+_GENEROS = _load_generos()
+
+# Masculino pero termina en -а/-я (la heurística los marcaría como femenino)
 MASCULINOS_EXCEPCION = {
-    "папа", "дядя", "Антон", "Иван", "врач", "преподаватель",
-    "директор", "бизнесмен", "господин", "студент", "друг", "брат", "сын",
+    "папа", "дядя", "дедушка", "мужчина",
 }
 
 def get_gender(word: str) -> str:
+    if word in _GENEROS:
+        return _GENEROS[word]
     if word in MASCULINOS_EXCEPCION:
         return 'm'
     last = word[-1]
