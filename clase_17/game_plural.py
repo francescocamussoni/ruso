@@ -2,7 +2,7 @@
 import os, random, sys
 from itertools import groupby
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from utils import is_correct, load_json, save_json
+from utils import is_correct, is_exact_ru, load_json, save_json
 from palabras import palabras as BASE_WORDS, plurales as PLURALES
 
 _DIR = os.path.dirname(os.path.abspath(__file__))
@@ -55,7 +55,7 @@ def next_question() -> dict:
 def check_answer(word: str, answer: str, attempt: int = 1) -> dict:
     correct_plural = PLURALES.get(word)
     scores = _load()
-    ok = is_correct(answer, [correct_plural]) if correct_plural else False
+    ok = is_exact_ru(answer, [correct_plural]) if correct_plural else False
     delta = 1 if (ok and attempt == 1) else -1 if not ok else 0
     scores[word] = scores.get(word, 0) + delta
     save_json(PROGRESS_FILE, scores)
@@ -74,6 +74,17 @@ def check_answer(word: str, answer: str, attempt: int = 1) -> dict:
         'correct_answer': correct_plural,
         'score':          scores[word],
         'hints':          hints,
+    }
+
+
+def give_up(word: str) -> dict:
+    correct_plural = PLURALES.get(word)
+    scores = _load()
+    scores[word] = scores.get(word, 0) - 1
+    save_json(PROGRESS_FILE, scores)
+    return {
+        'correct_answer': correct_plural,
+        'score':          scores[word],
     }
 
 

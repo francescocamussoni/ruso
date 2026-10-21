@@ -102,5 +102,32 @@ def check_answer(word: str, answer: str, mode: str = 'mixto') -> dict:
     }
 
 
+def give_up(word: str, mode: str = 'mixto') -> dict:
+    scores = _load()
+    pron = pronoun(word)
+    poss = possessive(word)
+    lbl = gender_label(word)
+    trans = BASE_WORDS.get(word, [word])
+    speaker_gen = random.choice(['m', 'f'])
+    sp_gen_pron = genitive_pron(speaker_gen)
+    respuesta = f"— Где {sp_gen_pron} {word}?\n— Вот {pron}."
+
+    if mode == 'posesivo':
+        correct_answer = poss
+    else:
+        correct_answer = f"Вот {pron}."
+
+    scores[word] = scores.get(word, 0) - 1
+    save_json(PROGRESS_FILE, scores)
+    return {
+        'correct_answer': correct_answer,
+        'respuesta_completa': respuesta,
+        'gender_label': lbl,
+        'pronombre': pron,
+        'posesivo': poss,
+        'score': scores[word],
+    }
+
+
 def get_progress() -> dict:
     return _load()

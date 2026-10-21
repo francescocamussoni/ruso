@@ -2,7 +2,7 @@
 import os, random, sys
 from itertools import groupby
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from utils import is_correct, load_json, save_json
+from utils import is_correct, is_exact_ru, load_json, save_json
 from palabras import palabras as BASE_WORDS
 
 _DIR = os.path.dirname(os.path.abspath(__file__))
@@ -88,8 +88,7 @@ def check_answer_ru_es(word: str, answer: str, attempt: int = 1) -> dict:
 
 def check_answer_es_ru(word: str, answer: str, attempt: int = 1) -> dict:
     scores = _load('es-ru')
-    # Exact match only (no fuzzy) for ES -> RU
-    ok = answer.strip().lower() == word.strip().lower()
+    ok = is_exact_ru(answer, [word])
     delta = 1 if (ok and attempt == 1) else -1 if not ok else 0
     scores[word] = scores.get(word, 0) + delta
     save_json(PROGRESS_ES_RU, scores)
@@ -107,6 +106,17 @@ def check_answer_es_ru(word: str, answer: str, attempt: int = 1) -> dict:
         'correct_answers': [word],
         'score': scores[word],
         'hints': hints,
+    }
+
+
+def give_up(word: str, mode: str = 'ru-es') -> dict:
+    trans = BASE_WORDS.get(word, [])
+    scores = _load(mode)
+    scores[word] = scores.get(word, 0) - 1
+    save_json(_progress_file(mode), scores)
+    return {
+        'correct_answers': trans if mode == 'ru-es' else [word],
+        'score': scores[word],
     }
 
 

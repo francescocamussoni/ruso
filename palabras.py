@@ -301,7 +301,7 @@ _VOCAB = {
     'глагол': {"trans": ['verbo'], "plural": "глаголы", "gender": "m"},
     'рассказ': {"trans": ['cuento', 'relato'], "plural": "рассказы", "gender": "m"},
     'страница': {"trans": ['página', 'pagina'], "plural": "страницы", "gender": "f"},
-    'лист': {"trans": ['hoja', 'página', 'pagina'], "plural": "листы", "gender": "m"},
+    'лист': {"trans": ['hoja'], "plural": "листы", "gender": "m"},
     'по-русски': ['en ruso'],
     'знать': ['saber', 'conocer'],
 

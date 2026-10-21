@@ -15,6 +15,19 @@ def similarity(a: str, b: str) -> float:
 def normalize(s: str) -> str:
     return s.lower().strip().rstrip('.?!,')
 
+def normalize_ru(s: str) -> str:
+    """Normalización estricta para respuestas en ruso: solo minúsculas y espacios.
+    Sin fuzzy matching — la ortografía cirílica debe ser exacta."""
+    return s.lower().strip().rstrip('.?!,')
+
+def is_exact_ru(user: str, correct) -> bool:
+    """Match exacto (sin fuzzy) para respuestas en ruso."""
+    u = normalize_ru(user)
+    for c in ([correct] if isinstance(correct, str) else correct):
+        if u == normalize_ru(c):
+            return True
+    return False
+
 def is_correct(user: str, correct, threshold: float = 0.78) -> bool:
     u = normalize(user)
     for c in ([correct] if isinstance(correct, str) else correct):
@@ -41,6 +54,43 @@ def pick_weighted(scores: dict, pool: list) -> str:
         if r <= 0:
             return w
     return candidates[0]
+
+# ── Heurísticas de género y plural (reglas del curso) ─────────────────────────
+
+_VELAR_HUSH = set('гкхжчшщ')
+
+def heuristic_gender(word: str) -> str:
+    """Género según la regla básica de la terminación (sin excepciones)."""
+    last = word[-1]
+    if last in 'аяАЯ':
+        return 'f'
+    if last in 'оеёОЕЁ':
+        return 'n'
+    return 'm'
+
+def expected_regular_plural(word: str) -> str:
+    """Plural que daría la regla general (sin irregularidades)."""
+    last = word[-1]
+    if last == 'а':
+        stem = word[:-1]
+        return stem + ('и' if stem[-1:] in _VELAR_HUSH else 'ы')
+    if last == 'я':
+        return word[:-1] + 'и'
+    if last == 'о':
+        return word[:-1] + 'а'
+    if last in 'её':
+        return word[:-1] + 'я'
+    if last == 'ь':
+        return word[:-1] + 'и'
+    if last == 'й':
+        return word[:-1] + 'и'
+    return word + ('и' if last in _VELAR_HUSH else 'ы')
+
+def is_plain_noun(word: str) -> bool:
+    """Palabra puntual: un solo token, minúscula, sin puntuación."""
+    if not word or ' ' in word or any(ch in word for ch in '!?.,;:'):
+        return False
+    return word[0].islower()
 
 # ── Genero gramatical ─────────────────────────────────────────────────────────
 

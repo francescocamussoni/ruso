@@ -75,5 +75,14 @@ def check_answer(word: str, answer: str) -> dict:
     }
 
 
+def give_up(word: str) -> dict:
+    d = WORDS[word]
+    phonetic = apply_rule(word, d['rule'])
+    scores = _load()
+    scores[word] = scores.get(word, 0) - 1
+    save_json(PROGRESS_FILE, scores)
+    return {'phonetic': phonetic, 'rule': d['rule'], 'score': scores[word]}
+
+
 def get_progress() -> dict:
     return _load()

@@ -92,5 +92,18 @@ def check_answer(word: str, answer: str, attempt: int = 1) -> dict:
     }
 
 
+def give_up(word: str) -> dict:
+    d = WORD_INDEX.get(word, {})
+    scores = _load()
+    scores[word] = scores.get(word, 0) - 1
+    save_json(PROGRESS_FILE, scores)
+    return {
+        'fonetica': d.get('fonetica', ''),
+        'regla': d.get('regla', ''),
+        'descripcion': d.get('descripcion', ''),
+        'score': scores[word],
+    }
+
+
 def get_progress() -> dict:
     return _load()

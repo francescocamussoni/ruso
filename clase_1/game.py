@@ -8,32 +8,32 @@ PROGRESS_FILE = os.path.join(_DIR, 'letras_progress.json')
 
 LETTERS = {
     "А": ("A",                           "a"),
-    "Б": ("Bé",                          "b, como la b"),
-    "В": ("Vé",                          "v"),
-    "Г": ("Gué",                         "g, guerra, gato"),
-    "Д": ("Dé",                          "d"),
-    "Е": ("Ié",                          "ye, como hiena"),
-    "Ё": ("Ió",                          "yo, como yodo"),
-    "Ж": ("Zhé",                         "zh, como j francesa"),
+    "Б": ("Be",                          "b, como la b"),
+    "В": ("Ve",                          "v"),
+    "Г": ("Gue",                         "g, guerra, gato"),
+    "Д": ("De",                          "d"),
+    "Е": ("Ie",                          "ye, como hiena"),
+    "Ё": ("Io",                          "yo, como yodo"),
+    "Ж": ("Zhe",                         "zh, como j francesa"),
     "З": ("Ze",                          "z, como zoo"),
     "И": ("I",                           "i"),
     "Й": ("I corta",                     "y breve, como hoy"),
-    "К": ("Ká",                          "k"),
-    "Л": ("Él",                          "l"),
-    "М": ("Ém",                          "m"),
-    "Н": ("Én",                          "n"),
+    "К": ("Ka",                          "k"),
+    "Л": ("El",                          "l"),
+    "М": ("Em",                          "m"),
+    "Н": ("En",                          "n"),
     "О": ("O",                           "o"),
-    "П": ("Pé",                          "p"),
-    "Р": ("Ér",                          "r como aro"),
-    "С": ("És",                          "s"),
-    "Т": ("Té",                          "t"),
+    "П": ("Pe",                          "p"),
+    "Р": ("Er",                          "r como aro"),
+    "С": ("Es",                          "s"),
+    "Т": ("Te",                          "t"),
     "У": ("U",                           "u"),
-    "Ф": ("Éf",                          "f"),
-    "Х": ("Já",                          "j fuerte"),
-    "Ц": ("Tsé",                         "ts"),
-    "Ч": ("Chá",                         "ch"),
-    "Ш": ("Shá",                         "sh"),
-    "Щ": ("Shchá",                       "shch"),
+    "Ф": ("Ef",                          "f"),
+    "Х": ("Ja",                          "j fuerte"),
+    "Ц": ("Tse",                         "ts"),
+    "Ч": ("Cha",                         "ch"),
+    "Ш": ("Sha",                         "sh"),
+    "Щ": ("Shcha",                       "shch"),
     "Ъ": ("Signo duro",                  "sin sonido"),
     "Ы": ("I gutural",                   "i gutural"),
     "Ь": ("Signo blando",                "suaviza consonante"),
@@ -61,6 +61,14 @@ def check_answer(letter: str, answer: str) -> dict:
     scores[letter] = scores.get(letter, 0) + (1 if ok else -1)
     save_json(PROGRESS_FILE, scores)
     return {'correct': ok, 'name': name, 'pron': pron, 'score': scores[letter]}
+
+
+def give_up(letter: str) -> dict:
+    name, pron = LETTERS[letter]
+    scores = _load()
+    scores[letter] = scores.get(letter, 0) - 1
+    save_json(PROGRESS_FILE, scores)
+    return {'name': name, 'pron': pron, 'score': scores[letter]}
 
 
 def get_progress() -> dict:

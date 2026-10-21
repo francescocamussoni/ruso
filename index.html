@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <title>Рус — Clases Interactivas</title>
 <style>
 :root {
@@ -55,6 +57,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
 
 /* ─── MODE SELECTOR ─── */
 .mode-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:8px}
+.mode-grid.cols-3{grid-template-columns:repeat(3,1fr)}
 .mode-btn{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
   padding:16px;cursor:pointer;text-align:center;transition:all var(--trans);color:var(--text);font-size:.9rem}
 .mode-btn:hover{border-color:var(--accent);background:var(--accent-dim)}
@@ -70,19 +73,21 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
 .q-audio-btn:hover{background:var(--accent-dim)}
 
 /* ─── ANSWER INPUT ─── */
-.ans-row{display:flex;gap:8px;align-items:flex-end}
-.ans-input{flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);
+.ans-row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.ans-input{flex:1 1 140px;min-width:0;background:var(--surface2);border:1px solid var(--border);color:var(--text);
   padding:12px 14px;border-radius:8px;font-size:1rem;outline:none;transition:border-color var(--trans)}
 .ans-input:focus{border-color:var(--accent)}
 .ans-input.correct-border{border-color:var(--success)}
 .ans-input.error-border{border-color:var(--error)}
+.ans-actions{display:flex;gap:8px;flex-shrink:0;flex-wrap:wrap}
 .btn-primary{background:var(--accent);color:#000;border:none;padding:12px 20px;border-radius:8px;
-  cursor:pointer;font-size:.95rem;font-weight:700;transition:all var(--trans);white-space:nowrap}
+  cursor:pointer;font-size:.95rem;font-weight:700;transition:all var(--trans);white-space:nowrap;flex-shrink:0}
 .btn-primary:hover{opacity:.88}
 .btn-primary:disabled{opacity:.4;cursor:not-allowed}
-.btn-secondary{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:10px 18px;
-  border-radius:8px;cursor:pointer;font-size:.9rem;transition:all var(--trans)}
+.btn-secondary{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:12px 18px;
+  border-radius:8px;cursor:pointer;font-size:.95rem;font-weight:600;transition:all var(--trans);white-space:nowrap;flex-shrink:0}
 .btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+.btn-secondary:disabled{opacity:.4;cursor:not-allowed}
 
 /* ─── RESULT BANNER ─── */
 .result-banner{padding:14px 16px;border-radius:8px;font-size:.92rem;line-height:1.5}
@@ -184,11 +189,12 @@ const GAMES = [
   {id:'genero',       name:'Género',          icon:'⚧',  clase:'Clase 4b',desc:'Pronombres y posesivos según el género gramatical', color:'#ff7b72'},
   {id:'fonetica',     name:'Fonética',        icon:'🎵', clase:'Clase 5', desc:'Pronunciación real vs. escritura', color:'#3fb950'},
   {id:'donde',        name:'¿Dónde está?',    icon:'📍', clase:'Clase 8', desc:'Respondé «Вот он/она/оно» con género correcto', color:'#f78166'},
-  {id:'presentacion', name:'Presentación',    icon:'👋', clase:'Clase 9', desc:'Huecos y diálogos para presentarse', color:'#e8b86d'},
-  {id:'negacion',     name:'Negación',        icon:'🚫', clase:'Clase 9b',desc:'«Нет, это не … это …» — oraciones negativas', color:'#58a6ff'},
   {id:'pronombres',   name:'Pronombres',      icon:'👤', clase:'Clase 10',desc:'Pronombres personales y su forma acusativa para presentaciones', color:'#bc8cff'},
   {id:'saludos',      name:'Saludos',         icon:'👋', clase:'Clase 11',desc:'Frases cotidianas: saludos, despedidas, gracias, perdón', color:'#56d364'},
   {id:'plural',       name:'Plural',          icon:'➕', clase:'Clase 17',desc:'Escribí la forma plural de la palabra en ruso', color:'#39c5cf'},
+  {id:'soft_sign',    name:'Palabras en ь',   icon:'ь',  clase:'Clase 18',desc:'Vocabulario: palabras en ь y familia (муж, жена, женат…)', color:'#f0883e'},
+  {id:'genero_irregular', name:'Género irregular', icon:'⚠', clase:'Clase 19',desc:'Elegí el género de palabras que no siguen la regla del final', color:'#e3b341'},
+  {id:'plural_irregular', name:'Plural irregular', icon:'🔀', clase:'Clase 20',desc:'Escribí el plural de palabras que no siguen la regla general', color:'#a371f7'},
 ];
 
 let activeGame = null;
@@ -253,13 +259,40 @@ async function apiPost(url, body) {
 // ── Audio ───────────────────────────────────────────────────────────────────
 
 const audioCache = {};
+let currentAudio = null;
+let audioDone = Promise.resolve();
+
+function stopAudio() {
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio.currentTime = 0;
+    currentAudio = null;
+  }
+}
+
+function waitAudio() {
+  return audioDone;
+}
+
 async function playText(text, cacheType='default') {
   const key = `${cacheType}:${text}`;
   if (!audioCache[key]) {
     const d = await apiGet(`/api/tts?text=${encodeURIComponent(text)}&cache=${cacheType}`);
     audioCache[key] = d.url;
   }
-  new Audio(audioCache[key]).play().catch(()=>{});
+  stopAudio();
+  const audio = new Audio(audioCache[key]);
+  currentAudio = audio;
+  audioDone = new Promise(resolve => {
+    const done = () => {
+      if (currentAudio === audio) currentAudio = null;
+      resolve();
+    };
+    audio.addEventListener('ended', done, {once: true});
+    audio.addEventListener('error', done, {once: true});
+    audio.play().catch(done);
+  });
+  return audioDone;
 }
 
 // ── Keyboard ────────────────────────────────────────────────────────────────
@@ -373,6 +406,193 @@ document.addEventListener('keydown', e => {
 
 const GAME_RUNNERS = {};
 
+function makeVocabRunner(gameId, label) {
+  return function(body) {
+    let mode = null;
+    let q = null;
+    let answered = false;
+    let attempt = 1;
+    let sidebarData = [];
+    let sidebar = null;
+
+    async function loadSidebar() {
+      try { sidebarData = await apiGet(`/api/game/${gameId}/progress?mode=${mode}&_=${Date.now()}`); } catch(e) {}
+    }
+
+    function renderSidebar(container) {
+      const sorted = [...sidebarData].sort((a,b) => a.score - b.score);
+      container.innerHTML = `<div class="vws-title">Progreso</div>`;
+      for (const row of sorted) {
+        const lbl = mode === 'ru-es' ? row.word : (row.trans[0] || row.word);
+        const sc = row.score;
+        container.innerHTML += `<div class="vwr"><span class="vwr-word">${lbl}</span><span class="vwr-score ${scoreClass(sc)}">${sc > 0 ? '+' : ''}${sc}</span></div>`;
+      }
+    }
+
+    function showModeSelect() {
+      sidebar = null;
+      body.innerHTML = `
+        <div class="q-card" style="max-width:420px;margin:24px auto">
+          <div class="q-label">${label}</div>
+          <h3 style="margin-bottom:12px">Elegi el modo</h3>
+          <div class="mode-grid">
+            <div class="mode-btn" id="m-rues">Ruso → Español</div>
+            <div class="mode-btn" id="m-esru">Español → Ruso</div>
+          </div>
+        </div>`;
+      document.getElementById('m-rues').onclick = () => { mode = 'ru-es'; loadQuestion(); };
+      document.getElementById('m-esru').onclick = () => { mode = 'es-ru'; loadQuestion(); };
+    }
+
+    async function loadQuestion() {
+      if (!sidebar) {
+        body.innerHTML = '';
+        const layout = document.createElement('div');
+        layout.className = 'vocab-layout';
+        const main2 = document.createElement('div');
+        main2.className = 'vocab-main';
+        sidebar = document.createElement('div');
+        sidebar.className = 'vocab-sidebar';
+        layout.append(main2, sidebar);
+        body.appendChild(layout);
+        body._main = main2;
+      }
+      const main = body._main;
+      main.innerHTML = '<div class="loading">Cargando…</div>';
+      await loadSidebar();
+      renderSidebar(sidebar);
+      try { q = await apiGet(`/api/game/${gameId}/next?mode=${mode}`); }
+      catch(e) { main.innerHTML = '<div class="loading">Error al cargar.</div>'; return; }
+      answered = false;
+      attempt = 1;
+      render(main);
+    }
+
+    function render(main) {
+      main.innerHTML = '';
+      const modeLabel = mode === 'ru-es' ? 'Ruso → Español' : 'Español → Ruso';
+
+      const card = makeCard(`
+        <div class="q-label">${label} (${modeLabel})</div>
+        <div class="q-word">${q.display}</div>
+        <div class="score-badge ${scoreClass(q.score)}">★ ${q.score}</div>
+      `);
+      main.appendChild(card);
+
+      const audioBtn = document.createElement('button');
+      audioBtn.className = 'q-audio-btn';
+      audioBtn.innerHTML = '🔊 Escuchar';
+      audioBtn.onclick = () => playText(q.word);
+      main.appendChild(audioBtn);
+      playText(q.word);
+
+      const inp = makeInput(mode === 'ru-es' ? 'Traduccion al español…' : 'En ruso…');
+      const row = document.createElement('div');
+      row.className = 'ans-row';
+      const btn = document.createElement('button');
+      btn.className = 'btn-primary';
+      btn.textContent = 'Verificar';
+      const giveUpBtn = document.createElement('button');
+      giveUpBtn.className = 'btn-secondary';
+      giveUpBtn.textContent = 'Rendirse';
+      const actions = document.createElement('div');
+      actions.className = 'ans-actions';
+      actions.append(btn, giveUpBtn);
+      row.append(inp, actions);
+      main.appendChild(row);
+
+      if (mode === 'es-ru') {
+        const kbdWrap = document.createElement('div');
+        main.appendChild(kbdWrap);
+        buildKeyboard(inp, kbdWrap);
+      }
+
+      const hintArea = document.createElement('div');
+      main.appendChild(hintArea);
+      const resultArea = document.createElement('div');
+      main.appendChild(resultArea);
+      inp.focus();
+
+      async function submit() {
+        if (answered || !inp.value.trim()) return;
+        const res = await apiPost(`/api/game/${gameId}/answer`, {
+          word: q.word, answer: inp.value.trim(), mode, attempt
+        });
+
+        sidebarData = sidebarData.map(r => r.word === q.word ? {...r, score: res.score} : r);
+        renderSidebar(sidebar);
+
+        if (res.correct) {
+          answered = true;
+          btn.disabled = true;
+          giveUpBtn.disabled = true;
+          inp.className = 'ans-input correct-border';
+          resultArea.innerHTML = '';
+          const corrStr = res.correct_answers.join(', ');
+          resultArea.appendChild(makeResultBanner(true, `<strong>✔ Correcto!</strong> ${corrStr}`));
+          resultArea.appendChild(makeNextBtn(loadQuestion));
+        } else {
+          inp.className = 'ans-input error-border';
+          attempt++;
+          hintArea.innerHTML = '';
+          if (res.hints) {
+            const hRow = document.createElement('div');
+            hRow.className = 'hints-row';
+            hRow.innerHTML = '<span style="font-size:.8rem;color:var(--muted);width:100%">Pistas:</span>';
+            for (const h of res.hints) {
+              const chip = document.createElement('button');
+              chip.className = 'hint-chip';
+              chip.textContent = h;
+              chip.onclick = () => { inp.value = h; inp.focus(); };
+              hRow.appendChild(chip);
+            }
+            hintArea.appendChild(hRow);
+          }
+          if (attempt > 3) {
+            answered = true;
+            btn.disabled = true;
+            giveUpBtn.disabled = true;
+            const corrStr = res.correct_answers.join(', ');
+            resultArea.innerHTML = '';
+            resultArea.appendChild(makeResultBanner(false, `<strong>✘</strong> La respuesta era: <strong>${corrStr}</strong>`));
+            playText(q.word);
+            resultArea.appendChild(makeNextBtn(loadQuestion));
+          } else {
+            inp.value = '';
+            inp.focus();
+          }
+        }
+      }
+
+      async function giveUp() {
+        if (answered) return;
+        const res = await apiPost(`/api/game/${gameId}/give_up`, { word: q.word, mode });
+
+        sidebarData = sidebarData.map(r => r.word === q.word ? {...r, score: res.score} : r);
+        renderSidebar(sidebar);
+
+        answered = true;
+        btn.disabled = true;
+        giveUpBtn.disabled = true;
+        const corrStr = res.correct_answers.join(', ');
+        inp.value = corrStr;
+        inp.className = 'ans-input error-border';
+        hintArea.innerHTML = '';
+        resultArea.innerHTML = '';
+        resultArea.appendChild(makeResultBanner(false, `<strong>✘</strong> La respuesta era: <strong>${corrStr}</strong>`));
+        playText(q.word);
+        resultArea.appendChild(makeNextBtn(loadQuestion));
+      }
+
+      btn.onclick = submit;
+      giveUpBtn.onclick = giveUp;
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+    }
+
+    showModeSelect();
+  };
+}
+
 // ── Letras ──────────────────────────────────────────────────────────────────
 
 GAME_RUNNERS.letras = function(body) {
@@ -407,7 +627,13 @@ GAME_RUNNERS.letras = function(body) {
     const btn = document.createElement('button');
     btn.className = 'btn-primary';
     btn.textContent = 'Verificar';
-    row.append(inp, btn);
+    const giveUpBtn = document.createElement('button');
+    giveUpBtn.className = 'btn-secondary';
+    giveUpBtn.textContent = 'Rendirse';
+    const actions = document.createElement('div');
+    actions.className = 'ans-actions';
+    actions.append(btn, giveUpBtn);
+    row.append(inp, actions);
     main.appendChild(row);
 
     const kbdWrap = document.createElement('div');
@@ -423,6 +649,7 @@ GAME_RUNNERS.letras = function(body) {
       if (answered || !inp.value.trim()) return;
       answered = true;
       btn.disabled = true;
+      giveUpBtn.disabled = true;
       const res = await apiPost('/api/game/letras/answer', {letter: q.letter, answer: inp.value.trim()});
       inp.className = 'ans-input ' + (res.correct ? 'correct-border' : 'error-border');
       updateSidebar(sb, 'letras');
@@ -436,7 +663,23 @@ GAME_RUNNERS.letras = function(body) {
       resultArea.appendChild(makeNextBtn(loadQuestion));
     }
 
+    async function giveUp() {
+      if (answered) return;
+      answered = true;
+      btn.disabled = true;
+      giveUpBtn.disabled = true;
+      const res = await apiPost('/api/game/letras/give_up', {letter: q.letter});
+      inp.value = res.name;
+      inp.className = 'ans-input error-border';
+      updateSidebar(sb, 'letras');
+      resultArea.innerHTML = '';
+      resultArea.appendChild(makeResultBanner(false, `<strong>✘</strong> La respuesta era: <strong>${res.name}</strong><br><span style="color:var(--muted);font-size:.85rem">Pronunciacion: ${res.pron}</span>`));
+      playText(q.letter);
+      resultArea.appendChild(makeNextBtn(loadQuestion));
+    }
+
     btn.onclick = submit;
+    giveUpBtn.onclick = giveUp;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
   }
 
@@ -483,7 +726,13 @@ GAME_RUNNERS.consonantes = function(body) {
     const btn = document.createElement('button');
     btn.className = 'btn-primary';
     btn.textContent = 'Verificar';
-    row.append(inp, btn);
+    const giveUpBtn = document.createElement('button');
+    giveUpBtn.className = 'btn-secondary';
+    giveUpBtn.textContent = 'Rendirse';
+    const actions = document.createElement('div');
+    actions.className = 'ans-actions';
+    actions.append(btn, giveUpBtn);
+    row.append(inp, actions);
     main.appendChild(row);
 
     const kbdWrap = document.createElement('div');
@@ -499,6 +748,7 @@ GAME_RUNNERS.consonantes = function(body) {
       if (answered || !inp.value.trim()) return;
       answered = true;
       btn.disabled = true;
+      giveUpBtn.disabled = true;
       const res = await apiPost('/api/game/consonantes/answer', {word: q.word, answer: inp.value.trim()});
       inp.className = 'ans-input ' + (res.correct ? 'correct-border' : 'error-border');
       updateSidebar(sb, 'consonantes');
@@ -512,7 +762,23 @@ GAME_RUNNERS.consonantes = function(body) {
       resultArea.appendChild(makeNextBtn(loadQuestion));
     }
 
+    async function giveUp() {
+      if (answered) return;
+      answered = true;
+      btn.disabled = true;
+      giveUpBtn.disabled = true;
+      const res = await apiPost('/api/game/consonantes/give_up', {word: q.word});
+      inp.value = res.phonetic;
+      inp.className = 'ans-input error-border';
+      updateSidebar(sb, 'consonantes');
+      resultArea.innerHTML = '';
+      resultArea.appendChild(makeResultBanner(false, `<strong>✘</strong> Debia escribir: <strong>${res.phonetic}</strong><br><span style="color:var(--muted);font-size:.85rem">Regla: ${res.rule}</span>`));
+      playText(q.word);
+      resultArea.appendChild(makeNextBtn(loadQuestion));
+    }
+
     btn.onclick = submit;
+    giveUpBtn.onclick = giveUp;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
   }
 
@@ -521,312 +787,177 @@ GAME_RUNNERS.consonantes = function(body) {
 
 // ── Vocabulario ──────────────────────────────────────────────────────────────
 
-GAME_RUNNERS.vocabulario = function(body) {
-  let mode = null;
-  let q = null;
-  let answered = false;
-  let attempt = 1;
-  let sidebarData = [];
-  let sidebar = null;
-
-  async function loadSidebar() {
-    try { sidebarData = await apiGet(`/api/game/vocabulario/progress?mode=${mode}&_=${Date.now()}`); } catch(e) {}
-  }
-
-  function renderSidebar(container) {
-    const sorted = [...sidebarData].sort((a,b) => a.score - b.score);
-    container.innerHTML = `<div class="vws-title">Progreso</div>`;
-    for (const row of sorted) {
-      const label = mode === 'ru-es' ? row.word : (row.trans[0] || row.word);
-      const sc = row.score;
-      container.innerHTML += `<div class="vwr"><span class="vwr-word">${label}</span><span class="vwr-score ${scoreClass(sc)}">${sc > 0 ? '+' : ''}${sc}</span></div>`;
-    }
-  }
-
-  function showModeSelect() {
-    body.innerHTML = `
-      <div class="q-card">
-        <div class="q-label">Clase 4 — Vocabulario</div>
-        <h3 style="margin-bottom:12px">Elegi el modo</h3>
-        <div class="mode-grid">
-          <div class="mode-btn" id="m-rues">Ruso → Español</div>
-          <div class="mode-btn" id="m-esru">Español → Ruso</div>
-        </div>
-      </div>`;
-    document.getElementById('m-rues').onclick = () => { mode = 'ru-es'; loadQuestion(); };
-    document.getElementById('m-esru').onclick = () => { mode = 'es-ru'; loadQuestion(); };
-  }
-
-  async function loadQuestion() {
-    if (!sidebar) {
-      // First question: build layout
-      body.innerHTML = '';
-      const layout = document.createElement('div');
-      layout.className = 'vocab-layout';
-      const main2 = document.createElement('div');
-      main2.className = 'vocab-main';
-      sidebar = document.createElement('div');
-      sidebar.className = 'vocab-sidebar';
-      layout.append(main2, sidebar);
-      body.appendChild(layout);
-      body._main = main2;
-    }
-    const main = body._main;
-    main.innerHTML = '<div class="loading">Cargando…</div>';
-    await loadSidebar();
-    renderSidebar(sidebar);
-    try { q = await apiGet(`/api/game/vocabulario/next?mode=${mode}`); }
-    catch(e) { main.innerHTML = '<div class="loading">Error al cargar.</div>'; return; }
-    answered = false;
-    attempt = 1;
-    render(main);
-  }
-
-  function render(main) {
-    main.innerHTML = '';
-
-    const card = makeCard(`
-      <div class="q-label">Clase 4 — Vocabulario (${mode === 'ru-es' ? 'Ruso → Español' : 'Español → Ruso'})</div>
-      <div class="q-word">${q.display}</div>
-      <div class="score-badge ${scoreClass(q.score)}">★ ${q.score}</div>
-    `);
-    main.appendChild(card);
-
-    const audioBtn = document.createElement('button');
-    audioBtn.className = 'q-audio-btn';
-    audioBtn.innerHTML = '🔊 Escuchar';
-    audioBtn.onclick = () => playText(q.word);
-    main.appendChild(audioBtn);
-
-    // Auto-play on load
-    playText(q.word);
-
-    const inp = makeInput(mode === 'ru-es' ? 'Traduccion al español…' : 'En ruso…');
-    const row = document.createElement('div');
-    row.className = 'ans-row';
-    const btn = document.createElement('button');
-    btn.className = 'btn-primary';
-    btn.textContent = 'Verificar';
-    row.append(inp, btn);
-    main.appendChild(row);
-
-    if (mode === 'es-ru') {
-      const kbdWrap = document.createElement('div');
-      main.appendChild(kbdWrap);
-      buildKeyboard(inp, kbdWrap);
-    }
-
-    const hintArea = document.createElement('div');
-    main.appendChild(hintArea);
-
-    const resultArea = document.createElement('div');
-    main.appendChild(resultArea);
-
-    inp.focus();
-
-    async function submit() {
-      if (answered || !inp.value.trim()) return;
-      const res = await apiPost('/api/game/vocabulario/answer', {
-        word: q.word, answer: inp.value.trim(), mode, attempt
-      });
-
-      sidebarData = sidebarData.map(r => r.word === q.word ? {...r, score: res.score} : r);
-      renderSidebar(sidebar);
-
-      if (res.correct) {
-        answered = true;
-        btn.disabled = true;
-        inp.className = 'ans-input correct-border';
-        resultArea.innerHTML = '';
-        const corrStr = res.correct_answers.join(', ');
-        resultArea.appendChild(makeResultBanner(true, `<strong>✔ Correcto!</strong> ${corrStr}`));
-        resultArea.appendChild(makeNextBtn(loadQuestion));
-      } else {
-        inp.className = 'ans-input error-border';
-        attempt++;
-        hintArea.innerHTML = '';
-        if (res.hints) {
-          const hRow = document.createElement('div');
-          hRow.className = 'hints-row';
-          hRow.innerHTML = '<span style="font-size:.8rem;color:var(--muted);width:100%">Pistas:</span>';
-          for (const h of res.hints) {
-            const chip = document.createElement('button');
-            chip.className = 'hint-chip';
-            chip.textContent = h;
-            chip.onclick = () => { inp.value = h; inp.focus(); };
-            hRow.appendChild(chip);
-          }
-          hintArea.appendChild(hRow);
-        }
-        if (attempt > 3) {
-          answered = true;
-          btn.disabled = true;
-          const corrStr = res.correct_answers.join(', ');
-          resultArea.innerHTML = '';
-          resultArea.appendChild(makeResultBanner(false, `<strong>✘</strong> La respuesta era: <strong>${corrStr}</strong>`));
-          playText(q.word);
-          resultArea.appendChild(makeNextBtn(loadQuestion));
-        } else {
-          inp.value = '';
-          inp.focus();
-        }
-      }
-    }
-
-    btn.onclick = submit;
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
-  }
-
-  function showModeSelectVocab() {
-    sidebar = null;
-    body.innerHTML = `
-      <div class="q-card" style="max-width:420px;margin:24px auto">
-        <div class="q-label">Clase 4 — Vocabulario</div>
-        <h3 style="margin-bottom:12px">Elegi el modo</h3>
-        <div class="mode-grid">
-          <div class="mode-btn" id="m-rues">Ruso → Español</div>
-          <div class="mode-btn" id="m-esru">Español → Ruso</div>
-        </div>
-      </div>`;
-    document.getElementById('m-rues').onclick = () => { mode = 'ru-es'; loadQuestion(); };
-    document.getElementById('m-esru').onclick = () => { mode = 'es-ru'; loadQuestion(); };
-  }
-
-  showModeSelectVocab();
-};
+GAME_RUNNERS.vocabulario = makeVocabRunner('vocabulario', 'Clase 4 — Vocabulario');
+GAME_RUNNERS.soft_sign = makeVocabRunner('soft_sign', 'Clase 18 — Palabras en ь');
 
 // ── Plural ───────────────────────────────────────────────────────────────────
 
-GAME_RUNNERS.plural = function(body) {
-  let q = null;
-  let answered = false;
-  let attempt = 1;
-  let sidebarData = [];
-  let sidebar = null;
-  let main = null;
+// ── Plural ───────────────────────────────────────────────────────────────────
 
-  async function loadSidebar() {
-    try { sidebarData = await apiGet(`/api/game/plural/progress?_=${Date.now()}`); } catch(e) {}
-  }
+function makePluralRunner(game, label) {
+  return function(body) {
+    let q = null;
+    let answered = false;
+    let attempt = 1;
+    let sidebarData = [];
+    let sidebar = null;
+    let main = null;
 
-  function renderSidebar() {
-    const sorted = [...sidebarData].sort((a,b) => a.score - b.score);
-    sidebar.innerHTML = `<div class="vws-title">Progreso</div>`;
-    for (const row of sorted) {
-      const sc = row.score;
-      sidebar.innerHTML += `<div class="vwr"><span class="vwr-word">${row.word}</span><span class="vwr-score ${scoreClass(sc)}">${sc > 0 ? '+' : ''}${sc}</span></div>`;
+    async function loadSidebar() {
+      try { sidebarData = await apiGet(`/api/game/${game}/progress?_=${Date.now()}`); } catch(e) {}
     }
-  }
 
-  async function loadQuestion() {
-    if (!main) {
-      const r = sidebarLayout(body);
-      main = r.main; sidebar = r.sb;
-    }
-    main.innerHTML = '<div class="loading">Cargando…</div>';
-    await loadSidebar();
-    renderSidebar();
-    try { q = await apiGet(`/api/game/plural/next?_=${Date.now()}`); }
-    catch(e) { main.innerHTML = '<div class="loading">Error al cargar.</div>'; return; }
-    answered = false;
-    attempt = 1;
-    render();
-  }
-
-  function render() {
-    main.innerHTML = '';
-
-    const card = makeCard(`
-      <div class="q-label">Clase 17 — Plural</div>
-      <div style="font-size:.75rem;color:var(--muted);margin-bottom:4px">${q.trans}</div>
-      <div class="q-word">${q.word}</div>
-      <div class="score-badge ${scoreClass(q.score)}">★ ${q.score}</div>
-    `);
-    main.appendChild(card);
-
-    const audioBtn = document.createElement('button');
-    audioBtn.className = 'q-audio-btn';
-    audioBtn.innerHTML = '🔊 Escuchar';
-    audioBtn.onclick = () => playText(q.word);
-    main.appendChild(audioBtn);
-    playText(q.word);
-
-    const inp = makeInput('Escribí el plural en ruso…');
-    const row = document.createElement('div');
-    row.className = 'ans-row';
-    const btn = document.createElement('button');
-    btn.className = 'btn-primary';
-    btn.textContent = 'Verificar';
-    row.append(inp, btn);
-    main.appendChild(row);
-
-    const kbdWrap = document.createElement('div');
-    main.appendChild(kbdWrap);
-    buildKeyboard(inp, kbdWrap);
-
-    const hintArea = document.createElement('div');
-    main.appendChild(hintArea);
-
-    const resultArea = document.createElement('div');
-    main.appendChild(resultArea);
-
-    inp.focus();
-
-    async function submit() {
-      if (answered || !inp.value.trim()) return;
-      const res = await apiPost('/api/game/plural/answer', {
-        word: q.word, answer: inp.value.trim(), attempt
-      });
-
-      sidebarData = sidebarData.map(r => r.word === q.word ? {...r, score: res.score} : r);
-      renderSidebar();
-
-      if (res.correct) {
-        answered = true;
-        btn.disabled = true;
-        inp.className = 'ans-input correct-border';
-        resultArea.innerHTML = '';
-        resultArea.appendChild(makeResultBanner(true, `<strong>✔ Correcto!</strong> ${res.correct_answer}`));
-        resultArea.appendChild(makeNextBtn(loadQuestion));
-      } else {
-        inp.className = 'ans-input error-border';
-        attempt++;
-        hintArea.innerHTML = '';
-        if (res.hints) {
-          const hRow = document.createElement('div');
-          hRow.className = 'hints-row';
-          hRow.innerHTML = '<span style="font-size:.8rem;color:var(--muted);width:100%">Pistas:</span>';
-          for (const h of res.hints) {
-            const chip = document.createElement('button');
-            chip.className = 'hint-chip';
-            chip.textContent = h;
-            chip.onclick = () => { inp.value = h; inp.focus(); };
-            hRow.appendChild(chip);
-          }
-          hintArea.appendChild(hRow);
-        }
-        if (attempt > 3) {
-          answered = true;
-          btn.disabled = true;
-          resultArea.innerHTML = '';
-          resultArea.appendChild(makeResultBanner(false, `<strong>✘</strong> La respuesta era: <strong>${res.correct_answer}</strong>`));
-          playText(res.correct_answer);
-          resultArea.appendChild(makeNextBtn(loadQuestion));
-        } else {
-          inp.value = '';
-          inp.focus();
-        }
+    function renderSidebar() {
+      const sorted = [...sidebarData].sort((a,b) => a.score - b.score);
+      sidebar.innerHTML = `<div class="vws-title">Progreso</div>`;
+      for (const row of sorted) {
+        const sc = row.score;
+        sidebar.innerHTML += `<div class="vwr"><span class="vwr-word">${row.word}</span><span class="vwr-score ${scoreClass(sc)}">${sc > 0 ? '+' : ''}${sc}</span></div>`;
       }
     }
 
-    btn.onclick = submit;
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
-  }
+    async function loadQuestion() {
+      if (!main) {
+        const r = sidebarLayout(body);
+        main = r.main; sidebar = r.sb;
+      }
+      await waitAudio();
+      main.innerHTML = '<div class="loading">Cargando…</div>';
+      await loadSidebar();
+      renderSidebar();
+      try { q = await apiGet(`/api/game/${game}/next?_=${Date.now()}`); }
+      catch(e) { main.innerHTML = '<div class="loading">Error al cargar.</div>'; return; }
+      answered = false;
+      attempt = 1;
+      render();
+    }
 
-  loadQuestion();
-};
+    function render() {
+      main.innerHTML = '';
+
+      const card = makeCard(`
+        <div class="q-label">${label}</div>
+        <div style="font-size:.75rem;color:var(--muted);margin-bottom:4px">${q.trans}</div>
+        <div class="q-word">${q.word}</div>
+        <div class="score-badge ${scoreClass(q.score)}">★ ${q.score}</div>
+      `);
+      main.appendChild(card);
+
+      const audioBtn = document.createElement('button');
+      audioBtn.className = 'q-audio-btn';
+      audioBtn.innerHTML = '🔊 Escuchar';
+      audioBtn.onclick = () => playText(q.word);
+      main.appendChild(audioBtn);
+      playText(q.word);
+
+      const inp = makeInput('Escribí el plural en ruso…');
+      const row = document.createElement('div');
+      row.className = 'ans-row';
+      const btn = document.createElement('button');
+      btn.className = 'btn-primary';
+      btn.textContent = 'Verificar';
+      const giveUpBtn = document.createElement('button');
+      giveUpBtn.className = 'btn-secondary';
+      giveUpBtn.textContent = 'Rendirse';
+      const actions = document.createElement('div');
+      actions.className = 'ans-actions';
+      actions.append(btn, giveUpBtn);
+      row.append(inp, actions);
+      main.appendChild(row);
+
+      const kbdWrap = document.createElement('div');
+      main.appendChild(kbdWrap);
+      buildKeyboard(inp, kbdWrap);
+
+      const hintArea = document.createElement('div');
+      main.appendChild(hintArea);
+
+      const resultArea = document.createElement('div');
+      main.appendChild(resultArea);
+
+      inp.focus();
+
+      async function submit() {
+        if (answered || !inp.value.trim()) return;
+        const res = await apiPost(`/api/game/${game}/answer`, {
+          word: q.word, answer: inp.value.trim(), attempt
+        });
+
+        sidebarData = sidebarData.map(r => r.word === q.word ? {...r, score: res.score} : r);
+        renderSidebar();
+
+        if (res.correct) {
+          answered = true;
+          btn.disabled = true;
+          inp.className = 'ans-input correct-border';
+          resultArea.innerHTML = '';
+          resultArea.appendChild(makeResultBanner(true, `<strong>✔ Correcto!</strong> ${res.correct_answer}`));
+          playText(res.correct_answer);
+          resultArea.appendChild(makeNextBtn(loadQuestion));
+        } else {
+          inp.className = 'ans-input error-border';
+          attempt++;
+          hintArea.innerHTML = '';
+          if (res.hints) {
+            const hRow = document.createElement('div');
+            hRow.className = 'hints-row';
+            hRow.innerHTML = '<span style="font-size:.8rem;color:var(--muted);width:100%">Pistas:</span>';
+            for (const h of res.hints) {
+              const chip = document.createElement('button');
+              chip.className = 'hint-chip';
+              chip.textContent = h;
+              chip.onclick = () => { inp.value = h; inp.focus(); };
+              hRow.appendChild(chip);
+            }
+            hintArea.appendChild(hRow);
+          }
+          if (attempt > 3) {
+            answered = true;
+            btn.disabled = true;
+            resultArea.innerHTML = '';
+            resultArea.appendChild(makeResultBanner(false, `<strong>✘</strong> La respuesta era: <strong>${res.correct_answer}</strong>`));
+            playText(res.correct_answer);
+            resultArea.appendChild(makeNextBtn(loadQuestion));
+          } else {
+            inp.value = '';
+            inp.focus();
+          }
+        }
+      }
+
+      async function giveUp() {
+        if (answered) return;
+        const res = await apiPost(`/api/game/${game}/give_up`, { word: q.word });
+
+        sidebarData = sidebarData.map(r => r.word === q.word ? {...r, score: res.score} : r);
+        renderSidebar();
+
+        answered = true;
+        btn.disabled = true;
+        giveUpBtn.disabled = true;
+        inp.value = res.correct_answer;
+        inp.className = 'ans-input error-border';
+        hintArea.innerHTML = '';
+        resultArea.innerHTML = '';
+        resultArea.appendChild(makeResultBanner(false, `<strong>✘</strong> La respuesta era: <strong>${res.correct_answer}</strong>`));
+        playText(res.correct_answer);
+        resultArea.appendChild(makeNextBtn(loadQuestion));
+      }
+
+      btn.onclick = submit;
+      giveUpBtn.onclick = giveUp;
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+    }
+
+    loadQuestion();
+  };
+}
+
+GAME_RUNNERS.plural = makePluralRunner('plural', 'Clase 17 — Plural');
+GAME_RUNNERS.plural_irregular = makePluralRunner('plural_irregular', 'Clase 20 — Plural irregular');
 
 // ── Género ───────────────────────────────────────────────────────────────────
+
 
 GAME_RUNNERS.genero = function(body) {
   let mode = null;
@@ -884,7 +1015,13 @@ GAME_RUNNERS.genero = function(body) {
     const btn = document.createElement('button');
     btn.className = 'btn-primary';
     btn.textContent = 'Verificar';
-    row.append(inp, btn);
+    const giveUpBtn = document.createElement('button');
+    giveUpBtn.className = 'btn-secondary';
+    giveUpBtn.textContent = 'Rendirse';
+    const actions = document.createElement('div');
+    actions.className = 'ans-actions';
+    actions.append(btn, giveUpBtn);
+    row.append(inp, actions);
     main.appendChild(row);
 
     const kbdWrap = document.createElement('div');
@@ -900,6 +1037,7 @@ GAME_RUNNERS.genero = function(body) {
       if (answered || !inp.value.trim()) return;
       answered = true;
       btn.disabled = true;
+      giveUpBtn.disabled = true;
       const res = await apiPost('/api/game/genero/answer', {word: q.word, answer: inp.value.trim(), mode: q.mode});
       inp.className = 'ans-input ' + (res.correct ? 'correct-border' : 'error-border');
       playText(q.word);
@@ -915,11 +1053,151 @@ GAME_RUNNERS.genero = function(body) {
       resultArea.appendChild(makeNextBtn(loadQuestion));
     }
 
+    async function giveUp() {
+      if (answered) return;
+      answered = true;
+      btn.disabled = true;
+      giveUpBtn.disabled = true;
+      const res = await apiPost('/api/game/genero/give_up', {word: q.word, mode: q.mode});
+      inp.value = res.correct_answer;
+      inp.className = 'ans-input error-border';
+      playText(q.word);
+      updateSidebar(sb, 'genero');
+      resultArea.innerHTML = '';
+      resultArea.appendChild(makeResultBanner(false,
+        `<strong>✘</strong> ${res.gender_label}<br>Pronombre: <strong>${res.pronombre}</strong> · Posesivo: <strong>${res.posesivo}</strong>`));
+      resultArea.appendChild(makeNextBtn(loadQuestion));
+    }
+
     btn.onclick = submit;
+    giveUpBtn.onclick = giveUp;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
   }
 
   showModeSelect();
+};
+
+// ── Género irregular ─────────────────────────────────────────────────────────
+
+GAME_RUNNERS.genero_irregular = function(body) {
+  let q = null;
+  let answered = false;
+  let sidebarData = [];
+  let sidebar = null;
+  let main = null;
+
+  async function loadSidebar() {
+    try { sidebarData = await apiGet(`/api/game/genero_irregular/progress?_=${Date.now()}`); } catch(e) {}
+  }
+
+  function renderSidebar() {
+    const sorted = [...sidebarData].sort((a,b) => a.score - b.score);
+    sidebar.innerHTML = `<div class="vws-title">Progreso</div>`;
+    for (const row of sorted) {
+      const sc = row.score;
+      sidebar.innerHTML += `<div class="vwr"><span class="vwr-word">${row.word}</span><span class="vwr-score ${scoreClass(sc)}">${sc > 0 ? '+' : ''}${sc}</span></div>`;
+    }
+  }
+
+  async function loadQuestion() {
+    if (!main) {
+      const r = sidebarLayout(body);
+      main = r.main; sidebar = r.sb;
+    }
+    main.innerHTML = '<div class="loading">Cargando…</div>';
+    await loadSidebar();
+    renderSidebar();
+    try { q = await apiGet(`/api/game/genero_irregular/next?_=${Date.now()}`); }
+    catch(e) { main.innerHTML = '<div class="loading">Error al cargar.</div>'; return; }
+    answered = false;
+    render();
+  }
+
+  function render() {
+    main.innerHTML = '';
+
+    const card = makeCard(`
+      <div class="q-label">Clase 19 — Género irregular</div>
+      <div style="font-size:.75rem;color:var(--muted);margin-bottom:4px">${q.trans}</div>
+      <div class="q-word">${q.word}</div>
+      <div class="q-instruction">${q.note}<br>Elegí el género real de esta palabra.</div>
+      <div class="score-badge ${scoreClass(q.score)}">★ ${q.score}</div>
+    `);
+    main.appendChild(card);
+
+    const audioBtn = document.createElement('button');
+    audioBtn.className = 'q-audio-btn';
+    audioBtn.innerHTML = '🔊 Escuchar';
+    audioBtn.onclick = () => playText(q.word);
+    main.appendChild(audioBtn);
+    playText(q.word);
+
+    const grid = document.createElement('div');
+    grid.className = 'mode-grid cols-3';
+    const options = [
+      {id:'m', label:'мужской<br><small>он</small>'},
+      {id:'f', label:'женский<br><small>она</small>'},
+      {id:'n', label:'средний<br><small>оно</small>'},
+    ];
+    const btns = {};
+    for (const opt of options) {
+      const b = document.createElement('button');
+      b.className = 'mode-btn';
+      b.innerHTML = opt.label;
+      b.onclick = () => submit(opt.id);
+      grid.appendChild(b);
+      btns[opt.id] = b;
+    }
+    main.appendChild(grid);
+
+    const giveUpBtn = document.createElement('button');
+    giveUpBtn.className = 'btn-secondary';
+    giveUpBtn.textContent = 'Rendirse';
+    giveUpBtn.style.alignSelf = 'flex-start';
+    main.appendChild(giveUpBtn);
+
+    const resultArea = document.createElement('div');
+    main.appendChild(resultArea);
+
+    async function submit(answer) {
+      if (answered) return;
+      answered = true;
+      Object.values(btns).forEach(b => b.disabled = true);
+      giveUpBtn.disabled = true;
+      const res = await apiPost('/api/game/genero_irregular/answer', {word: q.word, answer});
+      sidebarData = sidebarData.map(r => r.word === q.word ? {...r, score: res.score} : r);
+      renderSidebar();
+      const chosen = btns[answer];
+      if (chosen) chosen.style.borderColor = res.correct ? 'var(--success)' : 'var(--error)';
+      resultArea.innerHTML = '';
+      if (res.correct) {
+        resultArea.appendChild(makeResultBanner(true,
+          `<strong>✔ Correcto!</strong> ${q.word} es <strong>${res.gender_label}</strong><br><span style="color:var(--muted);font-size:.85rem">${res.note}</span>`));
+      } else {
+        resultArea.appendChild(makeResultBanner(false,
+          `<strong>✘ Incorrecto.</strong> ${q.word} es <strong>${res.gender_label}</strong><br><span style="color:var(--muted);font-size:.85rem">${res.note}</span>`));
+      }
+      resultArea.appendChild(makeNextBtn(loadQuestion));
+    }
+
+    async function giveUp() {
+      if (answered) return;
+      answered = true;
+      Object.values(btns).forEach(b => b.disabled = true);
+      giveUpBtn.disabled = true;
+      const res = await apiPost('/api/game/genero_irregular/give_up', {word: q.word});
+      sidebarData = sidebarData.map(r => r.word === q.word ? {...r, score: res.score} : r);
+      renderSidebar();
+      resultArea.innerHTML = '';
+      resultArea.appendChild(makeResultBanner(false,
+        `<strong>✘</strong> ${q.word} es <strong>${res.gender_label}</strong><br><span style="color:var(--muted);font-size:.85rem">${res.note}</span>`));
+      resultArea.appendChild(makeNextBtn(loadQuestion));
+    }
+
+    giveUpBtn.onclick = giveUp;
+  }
+
+  loadQuestion();
 };
 
 // ── Fonética ─────────────────────────────────────────────────────────────────
@@ -964,7 +1242,13 @@ GAME_RUNNERS.fonetica = function(body) {
     const btn = document.createElement('button');
     btn.className = 'btn-primary';
     btn.textContent = 'Verificar';
-    row.append(inp, btn);
+    const giveUpBtn = document.createElement('button');
+    giveUpBtn.className = 'btn-secondary';
+    giveUpBtn.textContent = 'Rendirse';
+    const actions = document.createElement('div');
+    actions.className = 'ans-actions';
+    actions.append(btn, giveUpBtn);
+    row.append(inp, actions);
     main.appendChild(row);
 
     const kbdWrap = document.createElement('div');
@@ -983,6 +1267,7 @@ GAME_RUNNERS.fonetica = function(body) {
       if (res.correct) {
         answered = true;
         btn.disabled = true;
+        giveUpBtn.disabled = true;
         inp.className = 'ans-input correct-border';
         updateSidebar(sb, 'fonetica');
         resultArea.innerHTML = '';
@@ -996,6 +1281,7 @@ GAME_RUNNERS.fonetica = function(body) {
         if (attempt > 2) {
           answered = true;
           btn.disabled = true;
+          giveUpBtn.disabled = true;
           updateSidebar(sb, 'fonetica');
           resultArea.innerHTML = '';
           resultArea.appendChild(makeResultBanner(false,
@@ -1011,7 +1297,24 @@ GAME_RUNNERS.fonetica = function(body) {
       }
     }
 
+    async function giveUp() {
+      if (answered) return;
+      answered = true;
+      btn.disabled = true;
+      giveUpBtn.disabled = true;
+      const res = await apiPost('/api/game/fonetica/give_up', {word: q.word});
+      inp.value = res.fonetica;
+      inp.className = 'ans-input error-border';
+      updateSidebar(sb, 'fonetica');
+      resultArea.innerHTML = '';
+      resultArea.appendChild(makeResultBanner(false,
+        `<strong>✘</strong> La pronunciacion correcta: <strong>${res.fonetica}</strong><br><span style="color:var(--muted);font-size:.85rem">${res.regla}<br>${res.descripcion}</span>`));
+      playText(q.word, 'fonetica');
+      resultArea.appendChild(makeNextBtn(loadQuestion));
+    }
+
     btn.onclick = submit;
+    giveUpBtn.onclick = giveUp;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
   }
 
@@ -1083,7 +1386,13 @@ GAME_RUNNERS.donde = function(body) {
     const btn = document.createElement('button');
     btn.className = 'btn-primary';
     btn.textContent = 'Verificar';
-    row.append(inp, btn);
+    const giveUpBtn = document.createElement('button');
+    giveUpBtn.className = 'btn-secondary';
+    giveUpBtn.textContent = 'Rendirse';
+    const actions = document.createElement('div');
+    actions.className = 'ans-actions';
+    actions.append(btn, giveUpBtn);
+    row.append(inp, actions);
     main.appendChild(row);
 
     const kbdWrap = document.createElement('div');
@@ -1099,6 +1408,7 @@ GAME_RUNNERS.donde = function(body) {
       if (answered || !inp.value.trim()) return;
       answered = true;
       btn.disabled = true;
+      giveUpBtn.disabled = true;
       const res = await apiPost('/api/game/donde/answer', {word: q.word, answer: inp.value.trim(), mode: q.mode});
       inp.className = 'ans-input ' + (res.correct ? 'correct-border' : 'error-border');
       playText(q.audio_respuesta);
@@ -1115,309 +1425,25 @@ GAME_RUNNERS.donde = function(body) {
       resultArea.appendChild(makeNextBtn(loadQuestion));
     }
 
-    btn.onclick = submit;
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
-  }
-
-  showModeSelect();
-};
-
-// ── Presentación ─────────────────────────────────────────────────────────────
-
-GAME_RUNNERS.presentacion = function(body) {
-  let mode = null;
-  let q = null;
-  let main, sb;
-
-  function showModeSelect() {
-    body.innerHTML = `
-      <div class="q-card" style="max-width:420px;margin:24px auto">
-        <div class="q-label">Clase 9 — Presentacion</div>
-        <h3 style="margin-bottom:12px">Elegi el modo</h3>
-        <div class="mode-grid">
-          <div class="mode-btn" id="m-h">Completar huecos</div>
-          <div class="mode-btn" id="m-d">Dialogos</div>
-          <div class="mode-btn" id="m-m">Mixto</div>
-        </div>
-      </div>`;
-    document.getElementById('m-h').onclick = () => { mode='huecos';   initLayout(); loadQuestion(); };
-    document.getElementById('m-d').onclick = () => { mode='dialogos'; initLayout(); loadQuestion(); };
-    document.getElementById('m-m').onclick = () => { mode='mixto';    initLayout(); loadQuestion(); };
-  }
-
-  function initLayout() {
-    const r = sidebarLayout(body);
-    main = r.main; sb = r.sb;
-  }
-
-  async function loadQuestion() {
-    main.innerHTML = '<div class="loading">Cargando…</div>';
-    updateSidebar(sb, 'presentacion');
-    try { q = await apiGet(`/api/game/presentacion/next?mode=${mode}`); }
-    catch(e) { main.innerHTML = '<div class="loading">Error al cargar.</div>'; return; }
-    if (q.tipo === 'hueco') renderHueco();
-    else renderDialogue();
-  }
-
-  function renderHueco() {
-    main.innerHTML = '';
-
-    const card = makeCard(`
-      <div class="q-label">Clase 9 — Presentacion / Huecos</div>
-      <div class="q-instruction">Completa la oracion con la palabra que falta.</div>
-      <div class="q-word" style="font-size:1.4rem;margin:12px 0">${q.pregunta}</div>
-      ${q.note ? `<div class="q-trans" style="margin-top:4px">💡 ${q.note}</div>` : ''}
-      <div class="score-badge ${scoreClass(q.score)}">★ ${q.score}</div>
-    `);
-    main.appendChild(card);
-
-    const inp = makeInput('La palabra que falta…');
-    const row = document.createElement('div');
-    row.className = 'ans-row';
-    const btn = document.createElement('button');
-    btn.className = 'btn-primary';
-    btn.textContent = 'Verificar';
-    row.append(inp, btn);
-    main.appendChild(row);
-
-    const kbdWrap = document.createElement('div');
-    main.appendChild(kbdWrap);
-    buildKeyboard(inp, kbdWrap);
-
-    const resultArea = document.createElement('div');
-    main.appendChild(resultArea);
-
-    inp.focus();
-
-    async function submit() {
-      if (!inp.value.trim()) return;
-      btn.disabled = true;
-      const res = await apiPost('/api/game/presentacion/answer', {key: q.key, tipo: 'hueco', answer: inp.value.trim()});
-      inp.className = 'ans-input ' + (res.correct ? 'correct-border' : 'error-border');
-      updateSidebar(sb, 'presentacion');
-      playText(q.audio);
-      resultArea.innerHTML = '';
-      if (res.correct) {
-        resultArea.appendChild(makeResultBanner(true, `<strong>✔ Correcto!</strong> ${q.after}`));
-      } else {
-        resultArea.appendChild(makeResultBanner(false, `<strong>✘ Incorrecto.</strong> ${q.after}`));
-      }
-      resultArea.appendChild(makeNextBtn(loadQuestion));
-    }
-
-    btn.onclick = submit;
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
-  }
-
-  function renderDialogue() {
-    main.innerHTML = '';
-
-    const box = document.createElement('div');
-    box.className = 'dialogue-box';
-    box.innerHTML = `
-      <div class="q-label">Clase 9 — Presentacion / Dialogo</div>
-      <div style="font-weight:600;font-size:1rem">${q.titulo}</div>
-      <div class="dialogue-meta">${q.subtitulo}</div>`;
-    main.appendChild(box);
-
-    const progBar = document.createElement('div');
-    progBar.className = 'dial-prog';
-    const progFill = document.createElement('div');
-    progFill.className = 'dial-prog-bar';
-    progFill.style.width = '0%';
-    progBar.appendChild(progFill);
-    main.appendChild(progBar);
-
-    const prompts = q.steps.filter(s => s.isPrompt);
-    const results = new Array(q.steps.length).fill(null);
-    let stepIdx = 0;
-
-    function renderStep() {
-      box.innerHTML = `
-        <div class="q-label">Clase 9 — Presentacion / Dialogo</div>
-        <div style="font-weight:600;font-size:1rem">${q.titulo}</div>
-        <div class="dialogue-meta">${q.subtitulo}</div>`;
-
-      for (let i = 0; i < stepIdx; i++) {
-        const s = q.steps[i];
-        const div = document.createElement('div');
-        div.className = 'dialogue-step';
-        div.innerHTML = `<div class="step-speaker">${s.speaker}</div>`;
-        if (s.isPrompt) {
-          div.innerHTML += `<div class="step-text" style="border:1px solid var(--${results[i] ? 'success' : 'error'})">${s.correct}</div>`;
-          const r = document.createElement('div');
-          r.className = 'step-result ' + (results[i] ? 'ok' : 'err');
-          r.textContent = results[i] ? '✔ Correcto' : '✘ Incorrecto';
-          div.appendChild(r);
-        } else {
-          div.innerHTML += `<div class="step-text">${s.text}</div>`;
-        }
-        box.appendChild(div);
-      }
-
-      if (stepIdx < q.steps.length) {
-        const s = q.steps[stepIdx];
-        const div = document.createElement('div');
-        div.className = 'dialogue-step';
-        div.innerHTML = `<div class="step-speaker">${s.speaker}</div>`;
-
-        if (!s.isPrompt) {
-          div.innerHTML += `<div class="step-text">${s.text}</div>`;
-          box.appendChild(div);
-          playText(s.audio || s.text);
-          setTimeout(() => { stepIdx++; renderStep(); }, 1500);
-          return;
-        }
-
-        const inp = makeInput(s.note ? `(${s.note})` : 'Tu respuesta…');
-        const row = document.createElement('div');
-        row.className = 'ans-row';
-        const btn = document.createElement('button');
-        btn.className = 'btn-primary';
-        btn.textContent = 'Responder';
-        row.append(inp, btn);
-        div.appendChild(row);
-        box.appendChild(div);
-
-        inp.focus();
-
-        async function submit() {
-          if (!inp.value.trim()) return;
-          btn.disabled = true;
-          const res = await apiPost('/api/game/presentacion/step', {correct: s.correct, user_answer: inp.value.trim()});
-          results[stepIdx] = res.correct;
-          const done = results.filter(r => r !== null).length;
-          progFill.style.width = `${done / q.steps.length * 100}%`;
-          stepIdx++;
-          renderStep();
-        }
-
-        btn.onclick = submit;
-        inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
-      } else {
-        const correct_count = results.filter(Boolean).length;
-        const total = prompts.length;
-        main.appendChild(makeResultBanner(correct_count === total,
-          `<strong>${correct_count === total ? '✔ Excelente!' : 'Resultado'}</strong> ${correct_count}/${total} respuestas correctas`));
-
-        const promptResults = q.steps
-          .map((s, i) => s.isPrompt ? results[i] : null)
-          .filter(r => r !== null);
-        apiPost('/api/game/presentacion/answer', {
-          key: q.key, tipo: 'dialogo', results: promptResults
-        }).then(() => updateSidebar(sb, 'presentacion')).catch(()=>{});
-
-        main.appendChild(makeNextBtn(loadQuestion));
-      }
-    }
-
-    renderStep();
-  }
-
-  showModeSelect();
-};
-
-// ── Negación ─────────────────────────────────────────────────────────────────
-
-GAME_RUNNERS.negacion = function(body) {
-  let mode = null;
-  let q = null;
-  let answered = false;
-  let main, sb;
-
-  function showModeSelect() {
-    body.innerHTML = `
-      <div class="q-card" style="max-width:480px;margin:24px auto">
-        <div class="q-label">Clase 9b — Negacion</div>
-        <h3 style="margin-bottom:12px">Elegi el modo</h3>
-        <div class="mode-grid">
-          <div class="mode-btn" id="m-c">Frase completa<br><small>Net, eto ne ... eto ...</small></div>
-          <div class="mode-btn" id="m-n">Solo el "ne"<br><small>Completa: eto ne ___</small></div>
-          <div class="mode-btn" id="m-v">Verdadero/Falso</div>
-          <div class="mode-btn" id="m-m">Mixto</div>
-        </div>
-      </div>`;
-    document.getElementById('m-c').onclick = () => { mode='completo'; initLayout(); loadQuestion(); };
-    document.getElementById('m-n').onclick = () => { mode='ne';       initLayout(); loadQuestion(); };
-    document.getElementById('m-v').onclick = () => { mode='vf';       initLayout(); loadQuestion(); };
-    document.getElementById('m-m').onclick = () => { mode='mixto';    initLayout(); loadQuestion(); };
-  }
-
-  function initLayout() {
-    const r = sidebarLayout(body);
-    main = r.main; sb = r.sb;
-  }
-
-  async function loadQuestion() {
-    main.innerHTML = '<div class="loading">Cargando…</div>';
-    updateSidebar(sb, 'negacion');
-    try { q = await apiGet(`/api/game/negacion/next?mode=${mode}`); }
-    catch(e) { main.innerHTML = '<div class="loading">Error al cargar.</div>'; return; }
-    answered = false;
-    render();
-  }
-
-  function render() {
-    main.innerHTML = '';
-
-    const card = makeCard(`
-      <div class="q-label">Clase 9b — Negacion</div>
-      <div class="q-instruction">${q.instruccion}</div>
-      <div class="q-word" style="font-size:1.2rem;margin:10px 0">${q.pregunta.replace(/\n/g,'<br>')}</div>
-      <div style="font-size:.8rem;color:var(--muted)">${q.trans_a} → ${q.trans_b}</div>
-      <div class="score-badge ${scoreClass(q.score_a || 0)}">★ ${q.score_a || 0}</div>
-    `);
-    main.appendChild(card);
-
-    const audioBtn = document.createElement('button');
-    audioBtn.className = 'q-audio-btn';
-    audioBtn.innerHTML = '🔊 Escuchar';
-    audioBtn.onclick = () => playText(q.word_a);
-    main.appendChild(audioBtn);
-
-    const inp = makeInput('Tu respuesta…');
-    const row = document.createElement('div');
-    row.className = 'ans-row';
-    const btn = document.createElement('button');
-    btn.className = 'btn-primary';
-    btn.textContent = 'Verificar';
-    row.append(inp, btn);
-    main.appendChild(row);
-
-    const kbdWrap = document.createElement('div');
-    main.appendChild(kbdWrap);
-    buildKeyboard(inp, kbdWrap);
-
-    const resultArea = document.createElement('div');
-    main.appendChild(resultArea);
-
-    inp.focus();
-
-    async function submit() {
-      if (answered || !inp.value.trim()) return;
+    async function giveUp() {
+      if (answered) return;
       answered = true;
       btn.disabled = true;
-      const res = await apiPost('/api/game/negacion/answer', {
-        word_a: q.word_a, word_b: q.word_b,
-        answer: inp.value.trim(),
-        mode: q.mode,
-        correctas: q.correctas,
-      });
-      inp.className = 'ans-input ' + (res.correct ? 'correct-border' : 'error-border');
-      playText(q.word_b);
-      updateSidebar(sb, 'negacion');
+      giveUpBtn.disabled = true;
+      const res = await apiPost('/api/game/donde/give_up', {word: q.word, mode: q.mode});
+      inp.value = res.correct_answer;
+      inp.className = 'ans-input error-border';
+      playText(q.audio_respuesta);
+      updateSidebar(sb, 'donde');
       resultArea.innerHTML = '';
-      if (res.correct) {
-        resultArea.appendChild(makeResultBanner(true,
-          `<strong>✔ Correcto!</strong><br><em>${res.correcta}</em>`));
-      } else {
-        resultArea.appendChild(makeResultBanner(false,
-          `<strong>✘ Incorrecto.</strong><br>Respuesta: <em>${res.correcta}</em>`));
-      }
+      const dialog = res.respuesta_completa.replace(/\n/g,'<br>');
+      resultArea.appendChild(makeResultBanner(false,
+        `<strong>✘</strong> ${res.gender_label}<br>Respuesta: <em>${dialog}</em>`));
       resultArea.appendChild(makeNextBtn(loadQuestion));
     }
 
     btn.onclick = submit;
+    giveUpBtn.onclick = giveUp;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
   }
 
@@ -1475,7 +1501,13 @@ GAME_RUNNERS.pronombres = function(body) {
     const btn = document.createElement('button');
     btn.className = 'btn-primary';
     btn.textContent = 'Verificar';
-    row.append(inp, btn);
+    const giveUpBtn = document.createElement('button');
+    giveUpBtn.className = 'btn-secondary';
+    giveUpBtn.textContent = 'Rendirse';
+    const actions = document.createElement('div');
+    actions.className = 'ans-actions';
+    actions.append(btn, giveUpBtn);
+    row.append(inp, actions);
     main.appendChild(row);
 
     const resultArea = document.createElement('div');
@@ -1486,6 +1518,7 @@ GAME_RUNNERS.pronombres = function(body) {
     async function submit() {
       if (!inp.value.trim()) return;
       btn.disabled = true;
+      giveUpBtn.disabled = true;
       const res = await apiPost('/api/game/pronombres/check_nom', {nom: q.nom, answer: inp.value.trim()});
       nomResult = res;
       inp.className = 'ans-input ' + (res.correct ? 'correct-border' : 'error-border');
@@ -1502,7 +1535,23 @@ GAME_RUNNERS.pronombres = function(body) {
       resultArea.appendChild(makeNextBtn(() => { phase = 'acus'; renderAcus(progBar); }));
     }
 
+    async function giveUp() {
+      btn.disabled = true;
+      giveUpBtn.disabled = true;
+      const res = await apiPost('/api/game/pronombres/give_up_nom', {nom: q.nom});
+      nomResult = {correct: false};
+      inp.value = res.correct_answer;
+      inp.className = 'ans-input error-border';
+      progBar.style.width = '50%';
+      updateSidebar(sb, 'pronombres');
+      resultArea.innerHTML = '';
+      resultArea.appendChild(makeResultBanner(false,
+        `<strong>✘</strong> La respuesta era: <strong>${res.correct_answer}</strong>`));
+      resultArea.appendChild(makeNextBtn(() => { phase = 'acus'; renderAcus(progBar); }));
+    }
+
     btn.onclick = submit;
+    giveUpBtn.onclick = giveUp;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
   }
 
@@ -1539,7 +1588,13 @@ GAME_RUNNERS.pronombres = function(body) {
     const btn = document.createElement('button');
     btn.className = 'btn-primary';
     btn.textContent = 'Verificar';
-    row.append(inp, btn);
+    const giveUpBtn = document.createElement('button');
+    giveUpBtn.className = 'btn-secondary';
+    giveUpBtn.textContent = 'Rendirse';
+    const actions = document.createElement('div');
+    actions.className = 'ans-actions';
+    actions.append(btn, giveUpBtn);
+    row.append(inp, actions);
     main.appendChild(row);
 
     const kbdWrap = document.createElement('div');
@@ -1554,6 +1609,7 @@ GAME_RUNNERS.pronombres = function(body) {
     async function submit() {
       if (!inp.value.trim()) return;
       btn.disabled = true;
+      giveUpBtn.disabled = true;
       const res = await apiPost('/api/game/pronombres/check_acus', {nom: q.nom, answer: inp.value.trim()});
       inp.className = 'ans-input ' + (res.correct ? 'correct-border' : 'error-border');
       bar.style.width = '100%';
@@ -1570,7 +1626,23 @@ GAME_RUNNERS.pronombres = function(body) {
       resultArea.appendChild(makeNextBtn(loadQuestion));
     }
 
+    async function giveUp() {
+      btn.disabled = true;
+      giveUpBtn.disabled = true;
+      const res = await apiPost('/api/game/pronombres/give_up_acus', {nom: q.nom});
+      inp.value = res.correct_answer;
+      inp.className = 'ans-input error-border';
+      bar.style.width = '100%';
+      updateSidebar(sb, 'pronombres');
+      playText(res.frase_completa);
+      resultArea.innerHTML = '';
+      resultArea.appendChild(makeResultBanner(false,
+        `<strong>✘</strong> La forma correcta es: <strong>${res.correct_answer}</strong><br><em>${res.frase_completa}</em>`));
+      resultArea.appendChild(makeNextBtn(loadQuestion));
+    }
+
     btn.onclick = submit;
+    giveUpBtn.onclick = giveUp;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
   }
 
@@ -1606,6 +1678,7 @@ GAME_RUNNERS.saludos = function(body) {
   }
 
   async function loadQuestion() {
+    await waitAudio();
     main.innerHTML = '<div class="loading">Cargando…</div>';
     updateSidebar(sb, 'saludos', k => k);
     try { q = await apiGet(`/api/game/saludos/next?mode=${mode}`); }
@@ -1620,7 +1693,6 @@ GAME_RUNNERS.saludos = function(body) {
 
     const card = makeCard(`
       <div class="q-label">Clase 11 — Saludos (${mode === 'ru-es' ? 'Ruso → Español' : 'Español → Ruso'})</div>
-      <div style="font-size:.75rem;color:var(--muted);margin-bottom:4px">${q.nota}</div>
       <div class="q-word" style="font-size:1.6rem">${q.prompt}</div>
       <div class="score-badge ${scoreClass(q.score)}">★ ${q.score}</div>
     `);
@@ -1641,7 +1713,13 @@ GAME_RUNNERS.saludos = function(body) {
     const btn = document.createElement('button');
     btn.className = 'btn-primary';
     btn.textContent = 'Verificar';
-    row.append(inp, btn);
+    const giveUpBtn = document.createElement('button');
+    giveUpBtn.className = 'btn-secondary';
+    giveUpBtn.textContent = 'Rendirse';
+    const actions = document.createElement('div');
+    actions.className = 'ans-actions';
+    actions.append(btn, giveUpBtn);
+    row.append(inp, actions);
     main.appendChild(row);
 
     if (mode === 'es-ru') {
@@ -1665,11 +1743,12 @@ GAME_RUNNERS.saludos = function(body) {
       if (res.correct) {
         answered = true;
         btn.disabled = true;
+        giveUpBtn.disabled = true;
         inp.className = 'ans-input correct-border';
-        playText(res.ru);
+        if (mode === 'es-ru') playText(res.ru);
         resultArea.innerHTML = '';
         resultArea.appendChild(makeResultBanner(true,
-          `<strong>✔ Correcto!</strong> <em>${res.ru}</em> = <strong>${res.correct_answer}</strong>`));
+          `<strong>✔ Correcto!</strong> <em>${res.ru}</em> = <strong>${res.correct_answer}</strong><br><span style="color:var(--muted);font-size:.85rem">${res.nota}</span>`));
         resultArea.appendChild(makeNextBtn(loadQuestion));
       } else {
         attempt++;
@@ -1677,6 +1756,7 @@ GAME_RUNNERS.saludos = function(body) {
         if (attempt > 2) {
           answered = true;
           btn.disabled = true;
+          giveUpBtn.disabled = true;
           playText(res.ru);
           resultArea.innerHTML = '';
           resultArea.appendChild(makeResultBanner(false,
@@ -1691,7 +1771,24 @@ GAME_RUNNERS.saludos = function(body) {
       }
     }
 
+    async function giveUp() {
+      if (answered) return;
+      answered = true;
+      btn.disabled = true;
+      giveUpBtn.disabled = true;
+      const res = await apiPost('/api/game/saludos/give_up', { key: q.key, mode });
+      updateSidebar(sb, 'saludos', k => k);
+      inp.value = res.correct_answer;
+      inp.className = 'ans-input error-border';
+      playText(res.ru);
+      resultArea.innerHTML = '';
+      resultArea.appendChild(makeResultBanner(false,
+        `<strong>✘</strong> La respuesta era: <strong>${res.correct_answer}</strong><br><span style="color:var(--muted);font-size:.85rem">${res.nota}</span>`));
+      resultArea.appendChild(makeNextBtn(loadQuestion));
+    }
+
     btn.onclick = submit;
+    giveUpBtn.onclick = giveUp;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
   }
 

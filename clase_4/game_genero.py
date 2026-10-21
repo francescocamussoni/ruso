@@ -2,7 +2,7 @@
 import os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from utils import (
-    is_correct, contains_all, pick_weighted, load_json, save_json,
+    is_correct, is_exact_ru, contains_all, pick_weighted, load_json, save_json,
     get_gender, pronoun, possessive, genitive_pron, person_pron, gender_label,
 )
 from palabras import palabras as BASE_WORDS
@@ -86,16 +86,42 @@ def check_answer(word: str, answer: str, mode: str = 'mixto') -> dict:
     gen = get_gender(word)
 
     if mode == 'pronombre':
-        ok = is_correct(answer, pron)
+        ok = is_exact_ru(answer, pron)
     elif mode == 'posesivo':
-        ok = is_correct(answer, poss)
+        ok = is_exact_ru(answer, poss)
     else:
-        ok = is_correct(answer, pron) or contains_all(answer, pron)
+        ok = is_exact_ru(answer, pron) or contains_all(answer, pron)
 
     scores[word] = scores.get(word, 0) + (1 if ok else -1)
     save_json(PROGRESS_FILE, scores)
     return {
         'correct': ok,
+        'gender': gen,
+        'gender_label': lbl,
+        'pronombre': pron,
+        'posesivo': poss,
+        'score': scores[word],
+    }
+
+
+def give_up(word: str, mode: str = 'mixto') -> dict:
+    scores = _load()
+    pron = pronoun(word)
+    poss = possessive(word)
+    lbl = gender_label(word)
+    gen = get_gender(word)
+
+    if mode == 'pronombre':
+        correct_answer = pron
+    elif mode == 'posesivo':
+        correct_answer = poss
+    else:
+        correct_answer = pron
+
+    scores[word] = scores.get(word, 0) - 1
+    save_json(PROGRESS_FILE, scores)
+    return {
+        'correct_answer': correct_answer,
         'gender': gen,
         'gender_label': lbl,
         'pronombre': pron,

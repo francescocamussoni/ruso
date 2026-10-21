@@ -2,7 +2,7 @@ import os
 import sys
 import random
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from utils import is_correct, load_json, save_json
+from utils import is_correct, is_exact_ru, load_json, save_json
 from frases import FRASES
 
 _DIR = os.path.dirname(os.path.abspath(__file__))
@@ -75,7 +75,7 @@ def check_answer(key, answer, mode='ru-es'):
         ok = is_correct(answer, f['trans'])
         correct_str = ' / '.join(f['trans'])
     else:
-        ok = is_correct(answer, [f['ru']])
+        ok = is_exact_ru(answer, [f['ru']])
         correct_str = f['ru']
 
     _progress[key] += 1 if ok else -1
@@ -86,6 +86,22 @@ def check_answer(key, answer, mode='ru-es'):
         'ru':             f['ru'],
         'nota':           f['nota'],
         'score':          _progress[key],
+    }
+
+
+def give_up(key, mode='ru-es'):
+    f = _BY_RU.get(key)
+    if not f:
+        return {'correct_answer': '?', 'score': 0}
+
+    correct_str = ' / '.join(f['trans']) if mode == 'ru-es' else f['ru']
+    _progress[key] -= 1
+    save_json(SAVE_FILE, _progress)
+    return {
+        'correct_answer': correct_str,
+        'ru': f['ru'],
+        'nota': f['nota'],
+        'score': _progress[key],
     }
 
 

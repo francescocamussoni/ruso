@@ -9,11 +9,12 @@ import clase_4.game_vocabulario as g_vocab
 import clase_4.game_genero as g_genero
 import clase_5.game        as g_fonetica
 import clase_8.game        as g_donde
-import clase_9.game_presentacion as g_pres
-import clase_9.game_negacion     as g_neg
 import clase_10.game_pronombres  as g_pron
 import clase_11.game_saludos     as g_sal
 import clase_17.game_plural      as g_plural
+import clase_18.game_soft_sign   as g_soft
+import clase_19.game_genero_irregular as g_gen_irr
+import clase_20.game_plural_irregular as g_pl_irr
 
 app = Flask(__name__, static_folder='.', static_url_path='')
 
@@ -34,7 +35,10 @@ os.makedirs(AUDIO_FON, exist_ok=True)
 
 @app.route('/')
 def index():
-    return send_from_directory('.', 'index.html')
+    r = send_from_directory('.', 'index.html')
+    r.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate'
+    r.headers['Pragma'] = 'no-cache'
+    return r
 
 @app.route('/audio_cache/<path:fn>')
 def audio(fn):
@@ -89,11 +93,12 @@ def progress_summary():
         'genero':      pct(g_genero.get_progress()),
         'fonetica':    pct(g_fonetica.get_progress()),
         'donde':       pct(g_donde.get_progress()),
-        'presentacion':pct(g_pres.get_progress()),
-        'negacion':    pct(g_neg.get_progress()),
         'pronombres':  pct(g_pron.get_progress()),
         'saludos':     pct(g_sal.get_progress()),
         'plural':      pct(g_plural.get_progress()),
+        'soft_sign':   pct({**g_soft.get_progress('ru-es'), **{k+'_es': v for k,v in g_soft.get_progress('es-ru').items()}}),
+        'genero_irregular': pct(g_gen_irr.get_progress()),
+        'plural_irregular': pct(g_pl_irr.get_progress()),
     })
 
 # ── Letras (clase 1) ──────────────────────────────────────────────────────────
@@ -106,6 +111,11 @@ def letras_next():
 def letras_answer():
     d = request.json or {}
     return jsonify(g_letras.check_answer(d['letter'], d['answer']))
+
+@app.route('/api/game/letras/give_up', methods=['POST'])
+def letras_give_up():
+    d = request.json or {}
+    return jsonify(g_letras.give_up(d['letter']))
 
 @app.route('/api/game/letras/progress')
 def letras_progress():
@@ -121,6 +131,11 @@ def consonantes_next():
 def consonantes_answer():
     d = request.json or {}
     return jsonify(g_consonantes.check_answer(d['word'], d['answer']))
+
+@app.route('/api/game/consonantes/give_up', methods=['POST'])
+def consonantes_give_up():
+    d = request.json or {}
+    return jsonify(g_consonantes.give_up(d['word']))
 
 @app.route('/api/game/consonantes/progress')
 def consonantes_progress():
@@ -144,6 +159,11 @@ def vocab_answer():
         return jsonify(g_vocab.check_answer_ru_es(word, answer, attempt))
     return jsonify(g_vocab.check_answer_es_ru(word, answer, attempt))
 
+@app.route('/api/game/vocabulario/give_up', methods=['POST'])
+def vocab_give_up():
+    d = request.json or {}
+    return jsonify(g_vocab.give_up(d['word'], d.get('mode', 'ru-es')))
+
 @app.route('/api/game/vocabulario/progress')
 def vocab_progress():
     mode = request.args.get('mode', 'ru-es')
@@ -161,6 +181,11 @@ def genero_answer():
     d = request.json or {}
     return jsonify(g_genero.check_answer(d['word'], d['answer'], d.get('mode', 'mixto')))
 
+@app.route('/api/game/genero/give_up', methods=['POST'])
+def genero_give_up():
+    d = request.json or {}
+    return jsonify(g_genero.give_up(d['word'], d.get('mode', 'mixto')))
+
 @app.route('/api/game/genero/progress')
 def genero_progress():
     return jsonify(g_genero.get_progress())
@@ -175,6 +200,11 @@ def fonetica_next():
 def fonetica_answer():
     d = request.json or {}
     return jsonify(g_fonetica.check_answer(d['word'], d['answer'], int(d.get('attempt', 1))))
+
+@app.route('/api/game/fonetica/give_up', methods=['POST'])
+def fonetica_give_up():
+    d = request.json or {}
+    return jsonify(g_fonetica.give_up(d['word']))
 
 @app.route('/api/game/fonetica/progress')
 def fonetica_progress():
@@ -192,55 +222,14 @@ def donde_answer():
     d = request.json or {}
     return jsonify(g_donde.check_answer(d['word'], d['answer'], d.get('mode', 'mixto')))
 
+@app.route('/api/game/donde/give_up', methods=['POST'])
+def donde_give_up():
+    d = request.json or {}
+    return jsonify(g_donde.give_up(d['word'], d.get('mode', 'mixto')))
+
 @app.route('/api/game/donde/progress')
 def donde_progress():
     return jsonify(g_donde.get_progress())
-
-# ── Presentación (clase 9a) ───────────────────────────────────────────────────
-
-@app.route('/api/game/presentacion/next')
-def pres_next():
-    mode = request.args.get('mode', 'mixto')
-    return jsonify(g_pres.next_question(mode))
-
-@app.route('/api/game/presentacion/answer', methods=['POST'])
-def pres_answer():
-    d = request.json or {}
-    return jsonify(g_pres.check_answer(
-        d['key'], d['tipo'],
-        answer=d.get('answer', ''),
-        results=d.get('results'),
-    ))
-
-@app.route('/api/game/presentacion/step', methods=['POST'])
-def pres_step():
-    d = request.json or {}
-    return jsonify(g_pres.check_step(d['correct'], d['user_answer']))
-
-@app.route('/api/game/presentacion/progress')
-def pres_progress():
-    return jsonify(g_pres.get_progress())
-
-# ── Negación (clase 9b) ───────────────────────────────────────────────────────
-
-@app.route('/api/game/negacion/next')
-def neg_next():
-    mode = request.args.get('mode', 'mixto')
-    return jsonify(g_neg.next_question(mode))
-
-@app.route('/api/game/negacion/answer', methods=['POST'])
-def neg_answer():
-    d = request.json or {}
-    correctas = d.get('correctas')
-    if correctas:
-        return jsonify(g_neg.check_answer_with_correctas(
-            d['word_a'], d['word_b'], d['answer'], correctas))
-    return jsonify(g_neg.check_answer(
-        d['word_a'], d['word_b'], d['answer'], d.get('mode', 'mixto')))
-
-@app.route('/api/game/negacion/progress')
-def neg_progress():
-    return jsonify(g_neg.get_progress())
 
 # ── Pronombres (clase 10) ─────────────────────────────────────────────────────
 
@@ -258,6 +247,16 @@ def pron_check_acus():
     d = request.json or {}
     return jsonify(g_pron.check_acus(d['nom'], d['answer']))
 
+@app.route('/api/game/pronombres/give_up_nom', methods=['POST'])
+def pron_give_up_nom():
+    d = request.json or {}
+    return jsonify(g_pron.give_up_nom(d['nom']))
+
+@app.route('/api/game/pronombres/give_up_acus', methods=['POST'])
+def pron_give_up_acus():
+    d = request.json or {}
+    return jsonify(g_pron.give_up_acus(d['nom']))
+
 @app.route('/api/game/pronombres/progress')
 def pron_progress():
     return jsonify(g_pron.get_progress())
@@ -273,6 +272,11 @@ def sal_next():
 def sal_answer():
     d = request.json or {}
     return jsonify(g_sal.check_answer(d['key'], d['answer'], d.get('mode', 'ru-es')))
+
+@app.route('/api/game/saludos/give_up', methods=['POST'])
+def sal_give_up():
+    d = request.json or {}
+    return jsonify(g_sal.give_up(d['key'], d.get('mode', 'ru-es')))
 
 @app.route('/api/game/saludos/progress')
 def sal_progress():
@@ -290,9 +294,83 @@ def plural_answer():
     attempt = int(d.get('attempt', 1))
     return jsonify(g_plural.check_answer(d['word'], d['answer'], attempt))
 
+@app.route('/api/game/plural/give_up', methods=['POST'])
+def plural_give_up():
+    d = request.json or {}
+    return jsonify(g_plural.give_up(d['word']))
+
 @app.route('/api/game/plural/progress')
 def plural_progress():
     return jsonify(g_plural.get_full_progress())
+
+# ── Palabras en ь (clase 18) ──────────────────────────────────────────────────
+
+@app.route('/api/game/soft_sign/next')
+def soft_sign_next():
+    mode = request.args.get('mode', 'ru-es')
+    return jsonify(g_soft.next_question(mode))
+
+@app.route('/api/game/soft_sign/answer', methods=['POST'])
+def soft_sign_answer():
+    d       = request.json or {}
+    word    = d['word']
+    answer  = d['answer']
+    mode    = d.get('mode', 'ru-es')
+    attempt = int(d.get('attempt', 1))
+    if mode == 'ru-es':
+        return jsonify(g_soft.check_answer_ru_es(word, answer, attempt))
+    return jsonify(g_soft.check_answer_es_ru(word, answer, attempt))
+
+@app.route('/api/game/soft_sign/give_up', methods=['POST'])
+def soft_sign_give_up():
+    d = request.json or {}
+    return jsonify(g_soft.give_up(d['word'], d.get('mode', 'ru-es')))
+
+@app.route('/api/game/soft_sign/progress')
+def soft_sign_progress():
+    mode = request.args.get('mode', 'ru-es')
+    return jsonify(g_soft.get_full_progress(mode))
+
+# ── Género irregular (clase 19) ───────────────────────────────────────────────
+
+@app.route('/api/game/genero_irregular/next')
+def gen_irr_next():
+    return jsonify(g_gen_irr.next_question())
+
+@app.route('/api/game/genero_irregular/answer', methods=['POST'])
+def gen_irr_answer():
+    d = request.json or {}
+    return jsonify(g_gen_irr.check_answer(d['word'], d['answer']))
+
+@app.route('/api/game/genero_irregular/give_up', methods=['POST'])
+def gen_irr_give_up():
+    d = request.json or {}
+    return jsonify(g_gen_irr.give_up(d['word']))
+
+@app.route('/api/game/genero_irregular/progress')
+def gen_irr_progress():
+    return jsonify(g_gen_irr.get_full_progress())
+
+# ── Plural irregular (clase 20) ───────────────────────────────────────────────
+
+@app.route('/api/game/plural_irregular/next')
+def pl_irr_next():
+    return jsonify(g_pl_irr.next_question())
+
+@app.route('/api/game/plural_irregular/answer', methods=['POST'])
+def pl_irr_answer():
+    d = request.json or {}
+    attempt = int(d.get('attempt', 1))
+    return jsonify(g_pl_irr.check_answer(d['word'], d['answer'], attempt))
+
+@app.route('/api/game/plural_irregular/give_up', methods=['POST'])
+def pl_irr_give_up():
+    d = request.json or {}
+    return jsonify(g_pl_irr.give_up(d['word']))
+
+@app.route('/api/game/plural_irregular/progress')
+def pl_irr_progress():
+    return jsonify(g_pl_irr.get_full_progress())
 
 # ─────────────────────────────────────────────────────────────────────────────
 
